@@ -1,0 +1,161 @@
+@page
+@model NoSQlICTinventory.Pages.Editor.DashboardModel
+@{
+    ViewData["Title"] = "Editor Dashboard";
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Editor Dashboard - CWTP Asset Inventory System</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="~/css/admin-dashboard.css" />
+    <link rel="stylesheet" href="~/css/admin-sidebar.css" />
+    <link rel="stylesheet" href="~/css/editor-dashboard.css" />
+</head>
+<body>
+    @await Html.PartialAsync("_EditorSidebar")
+    
+    <main class="main-content">
+        <!-- Dashboard Header -->
+        <div class="dashboard-header">
+            <div class="header-flex">
+                <div class="header-left">
+                    <h1><i class="fas fa-edit"></i> Editor Dashboard</h1>
+                    <p>Manage products and inventory items</p>
+                </div>
+                <div class="header-actions">
+                    <a asp-page="/Admin/Products/Create" class="btn-action btn-primary">
+                        <i class="fas fa-plus-circle"></i>
+                        Add New Product
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        @if (!string.IsNullOrEmpty(Model.Message))
+        {
+            <div class="alert alert-success" style="background: rgba(76, 175, 80, 0.1); border: 1px solid rgba(76, 175, 80, 0.3); color: #4caf50; padding: 15px; border-radius: 8px; margin-bottom: 20px;">
+                @Model.Message
+            </div>
+        }
+
+        @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+        {
+            <div class="alert alert-danger" style="background: rgba(244, 67, 54, 0.1); border: 1px solid rgba(244, 67, 54, 0.3); color: #f44336; padding: 15px; border-radius: 8px; margin-bottom: 20px;">
+                @Model.ErrorMessage
+            </div>
+        }
+
+        <!-- Statistics Grid -->
+        <div class="stats-container">
+            <div class="stat-card blue">
+                <div class="stat-inner">
+                    <div class="stat-icon-wrapper">
+                        <i class="fas fa-box-open"></i>
+                    </div>
+                    <div class="stat-details">
+                        <div class="stat-value">@Model.TotalProducts</div>
+                        <div class="stat-name">Total Products</div>
+                        <div class="stat-trend up">
+                            <i class="fas fa-arrow-up"></i> Active inventory
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="stat-card purple">
+                <div class="stat-inner">
+                    <div class="stat-icon-wrapper">
+                        <i class="fas fa-layer-group"></i>
+                    </div>
+                    <div class="stat-details">
+                        <div class="stat-value">@Model.TotalQuantity</div>
+                        <div class="stat-name">Total Quantity</div>
+                        <div class="stat-trend up">
+                            <i class="fas fa-arrow-up"></i> In stock
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="stat-card orange">
+                <div class="stat-inner">
+                    <div class="stat-icon-wrapper">
+                        <i class="fas fa-tags"></i>
+                    </div>
+                    <div class="stat-details">
+                        <div class="stat-value">@Model.CategoriesCount</div>
+                        <div class="stat-name">Categories</div>
+                        <div class="stat-trend">
+                            <i class="fas fa-minus"></i> Active categories
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Content Grid -->
+        <div class="content-grid">
+            <!-- Quick Actions Panel -->
+            <div class="panel">
+                <div class="panel-header">
+                    <h2><i class="fas fa-bolt"></i> Quick Actions</h2>
+                </div>
+                <div class="panel-body">
+                    <div class="quick-action-grid">
+                        <a asp-page="/Admin/Products/Create" class="quick-action-item">
+                            <i class="fas fa-plus-square"></i>
+                            <span>Add Product</span>
+                        </a>
+                        <a asp-page="/Admin/Products" class="quick-action-item">
+                            <i class="fas fa-boxes"></i>
+                            <span>View Products</span>
+                        </a>
+                        <a asp-page="/Admin/Products" class="quick-action-item">
+                            <i class="fas fa-edit"></i>
+                            <span>Edit Products</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- System Functions -->
+            <div class="panel">
+                <div class="panel-header">
+                    <h2><i class="fas fa-cogs"></i> Product Management</h2>
+                    <span class="panel-badge">Editor Access</span>
+                </div>
+                <div class="panel-body">
+                    <div class="function-cards">
+                        <a asp-page="/Admin/Products" class="function-card-item">
+                            <div class="function-icon blue">
+                                <i class="fas fa-boxes-stacked"></i>
+                            </div>
+                            <div class="function-info">
+                                <h3>Product Management</h3>
+                                <p>Manage inventory items and categories</p>
+                            </div>
+                            <i class="fas fa-arrow-right function-arrow"></i>
+                        </a>
+                        <a asp-page="/Admin/Products/Create" class="function-card-item">
+                            <div class="function-icon green">
+                                <i class="fas fa-plus-circle"></i>
+                            </div>
+                            <div class="function-info">
+                                <h3>Add New Product</h3>
+                                <p>Create and add new inventory items</p>
+                            </div>
+                            <i class="fas fa-arrow-right function-arrow"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+</body>
+</html>
+
+

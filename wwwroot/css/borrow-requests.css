@@ -1,0 +1,114 @@
+/* Borrow Requests Page Styles */
+body {
+    background: linear-gradient(135deg, #f5f7fa 0%, #e9ecef 100%);
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Inter', 'Segoe UI', sans-serif;
+}
+
+.mb-4 h2 {
+    font-size: 3.2rem !important;
+    font-weight: 800 !important;
+    color: #212529 !important;
+    letter-spacing: -1px;
+}
+
+.mb-4 .text-uppercase {
+    font-size: 1.3rem !important;
+    font-weight: 700 !important;
+    letter-spacing: 1px;
+}
+
+.mb-4 p.text-muted {
+    font-size: 1.3rem !important;
+}
+
+.card-header h5 {
+    font-size: 1.8rem !important;
+    font-weight: 700 !important;
+}
+
+.table th {
+    font-size: 1.2rem !important;
+    font-weight: 700 !important;
+    padding: 1.2rem !important;
+}
+
+.table td {
+    font-size: 1.2rem !important;
+    padding: 1.2rem !important;
+}
+
+.table td strong {
+    font-size: 1.2rem !important;
+    font-weight: 600 !important;
+}
+
+.badge {
+    font-size: 1.1rem !important;
+    padding: 0.6rem 1rem !important;
+    font-weight: 600 !important;
+}
+
+.btn {
+    font-size: 1.2rem !important;
+    padding: 0.8rem 1.5rem !important;
+    font-weight: 600 !important;
+}
+
+.alert {
+    font-size: 1.2rem !important;
+    padding: 1.2rem 1.5rem !important;
+}
+
+.btn-group .btn {
+    min-width: 120px;
+    font-weight: 600;
+    font-size: 1.2rem !important;
+}
+
+.btn-group .btn-success {
+    background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+    border: none;
+    box-shadow: 0 2px 5px rgba(40, 167, 69, 0.3);
+}
+
+.btn-group .btn-success:hover {
+    background: linear-gradient(135deg, #218838 0%, #1aa179 100%);
+    box-shadow: 0 4px 8px rgba(40, 167, 69, 0.4);
+    transform: translateY(-1px);
+}
+
+.btn-group .btn-danger {
+    background: linear-gradient(135deg, #dc3545 0%, #c82333 100%);
+    border: none;
+    box-shadow: 0 2px 5px rgba(220, 53, 69, 0.3);
+}
+
+.btn-group .btn-danger:hover {
+    background: linear-gradient(135deg, #c82333 0%, #bd2130 100%);
+    box-shadow: 0 4px 8px rgba(220, 53, 69, 0.4);
+    transform: translateY(-1px);
+}
+
+.table tbody tr.table-warning {
+    background-color: #fff3cd;
+}
+
+.table tbody tr.table-warning:hover {
+    background-color: #ffe69c;
+}
+
+.modal-title {
+    font-size: 1.8rem !important;
+    font-weight: 700 !important;
+}
+
+.form-label {
+    font-size: 1.2rem !important;
+    font-weight: 600 !important;
+}
+
+.form-control {
+    font-size: 1.2rem !important;
+}
+
+

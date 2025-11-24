@@ -1,0 +1,61 @@
+@page
+@model NoSQlICTinventory.Pages.Admin.FirebaseTestModel
+@{
+    ViewData["Title"] = "Firebase Connection Test";
+}
+
+@await Html.PartialAsync("_AdminSidebar")
+
+<div class="mb-4">
+    <p class="text-uppercase text-muted small mb-1">System Configuration</p>
+    <h2 class="mb-0">Firebase Connection Status</h2>
+</div>
+
+<div>
+    <div class="row">
+        <div class="col-md-8 offset-md-2">
+            <div class="card">
+                <div class="card-body">
+                    @if (Model.IsConnected)
+                    {
+                        <div class="alert alert-success">
+                            <h5><i class="fas fa-check-circle"></i> @Model.Status</h5>
+                            <p class="mb-0">@Model.Message</p>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="alert alert-warning">
+                            <h5><i class="fas fa-exclamation-triangle"></i> @Model.Status</h5>
+                            <p class="mb-0">@Model.Message</p>
+                        </div>
+                    }
+
+                    <div class="mt-4">
+                        <h5>Setup Instructions:</h5>
+                        <ol>
+                            <li>Go to <a href="https://console.firebase.google.com/" target="_blank">Firebase Console</a></li>
+                            <li>Create or select your project</li>
+                            <li>Enable Firestore Database</li>
+                            <li>Go to Project Settings → Service Accounts</li>
+                            <li>Generate new private key (downloads JSON file)</li>
+                            <li>Save the JSON file as <code>firebase-service-account.json</code> in your project root</li>
+                            <li>Update <code>appsettings.json</code> with your Project ID</li>
+                            <li>Restart the application</li>
+                        </ol>
+                    </div>
+
+                    <div class="mt-3">
+                        <a href="~/FIREBASE_SETUP.md" target="_blank" class="btn btn-primary">
+                            <i class="fas fa-book"></i> View Full Setup Guide
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@await Html.PartialAsync("_AdminSidebarEnd")
+
+

@@ -1,0 +1,76 @@
+@using NoSQlICTinventory.Services
+@inject UserService UserService
+
+@{
+    var currentPage = ViewContext.RouteData.Values["page"]?.ToString() ?? "";
+    var userEmail = User.Identity?.Name ?? "";
+    var userRole = User.FindFirst("role")?.Value ?? "user";
+    
+    var currentUser = await UserService.GetByEmailAsync(userEmail);
+    var displayName = currentUser?.Nickname ?? currentUser?.Email ?? userEmail;
+    var profilePicture = currentUser?.ProfilePictureUrl ?? "";
+}
+
+<link rel="stylesheet" href="~/css/user-sidebar.css" />
+
+<aside class="user-sidebar">
+    <div class="sidebar-header">
+        <div class="user-profile-section">
+            @if (!string.IsNullOrEmpty(profilePicture))
+            {
+                <img src="@profilePicture" alt="Profile" class="profile-picture" />
+            }
+            else
+            {
+                <div class="profile-picture-placeholder">
+                    <i class="fas fa-user"></i>
+                </div>
+            }
+            <div class="user-info">
+                <h3 class="welcome-text">Welcome!</h3>
+                <p class="user-name">@(!string.IsNullOrEmpty(currentUser?.Nickname) ? currentUser.Nickname : currentUser?.Email ?? userEmail)</p>
+                @if (!string.IsNullOrEmpty(currentUser?.Nickname))
+                {
+                    <span class="user-email">@userEmail</span>
+                }
+            </div>
+        </div>
+    </div>
+    
+    <nav class="sidebar-nav">
+        <div class="nav-item">
+            <a asp-page="/User/Products" class="nav-link @(currentPage == "/User/Products" ? "active" : "")">
+                <i class="fas fa-th-large"></i>
+                <span>Dashboard</span>
+            </a>
+        </div>
+        
+        <div class="nav-item">
+            <a asp-page="/User/Settings" class="nav-link @(currentPage == "/User/Settings" ? "active" : "")">
+                <i class="fas fa-cog"></i>
+                <span>Settings</span>
+            </a>
+        </div>
+
+        <div class="nav-divider"></div>
+
+        <div class="nav-item">
+            <a asp-page="/Account/Logout" class="nav-link logout">
+                <i class="fas fa-sign-out-alt"></i>
+                <span>Logout</span>
+            </a>
+        </div>
+    </nav>
+
+    <!-- Bible Verse Section -->
+    <div class="bible-verse-section">
+        <div class="verse-icon">
+            <i class="fas fa-book"></i>
+        </div>
+        <p class="verse-text" id="bibleVerse"></p>
+        <p class="verse-reference" id="verseReference"></p>
+    </div>
+</aside>
+
+<div class="user-content">
+

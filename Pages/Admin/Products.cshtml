@@ -1,0 +1,223 @@
+@page
+@model NoSQlICTinventory.Pages.Admin.ProductsModel
+@{
+    ViewData["Title"] = "Product Management";
+    var userRole = User.FindFirst("role")?.Value ?? "";
+}
+
+@if (userRole == "editor")
+{
+    @await Html.PartialAsync("_EditorSidebar")
+}
+else
+{
+    @await Html.PartialAsync("_AdminSidebar")
+}
+
+<style>
+    .products-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1.5rem;
+    }
+
+    .products-table {
+        background: white;
+        border-radius: 8px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        overflow: hidden;
+    }
+
+    .products-table table {
+        margin: 0;
+    }
+
+    .products-table thead {
+        background: #f8f9fa;
+    }
+
+    .products-table th {
+        font-weight: 600;
+        text-transform: uppercase;
+        font-size: 0.85rem;
+        letter-spacing: 0.5px;
+        color: #495057;
+        border-bottom: 2px solid #dee2e6;
+        padding: 1rem;
+    }
+
+    .products-table td {
+        padding: 1rem;
+        vertical-align: middle;
+    }
+
+    .qr-preview {
+        width: 100px;
+        height: 100px;
+        object-fit: contain;
+        border: 1px solid #dee2e6;
+        border-radius: 4px;
+        padding: 4px;
+        background: white;
+    }
+
+    .product-image-thumb {
+        width: 60px;
+        height: 60px;
+        object-fit: cover;
+        border: 1px solid #dee2e6;
+        border-radius: 4px;
+        padding: 2px;
+        background: white;
+    }
+
+    .category-badge {
+        display: inline-block;
+        padding: 0.25rem 0.75rem;
+        border-radius: 12px;
+        font-size: 0.85rem;
+        font-weight: 500;
+    }
+
+    .category-laptop { background: #e3f2fd; color: #1976d2; }
+    .category-desktop { background: #f3e5f5; color: #7b1fa2; }
+    .category-camera { background: #fff3e0; color: #f57c00; }
+    .category-printer { background: #e8f5e9; color: #388e3c; }
+</style>
+
+    <div class="products-header">
+        <div>
+            <p class="text-uppercase text-muted small mb-1">Product Management</p>
+            <h2 class="mb-0">All Products</h2>
+        </div>
+        <a asp-page="/Admin/Products/Create" class="btn btn-primary">
+            <i class="fas fa-plus"></i> Add New Product
+        </a>
+    </div>
+
+    @if (!string.IsNullOrEmpty(Model.Message))
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            <i class="fas fa-check-circle"></i> @Model.Message
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            <i class="fas fa-exclamation-circle"></i> @Model.ErrorMessage
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <div class="products-table">
+        @if (Model.Products.Any())
+        {
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>Image</th>
+                            <th>QR Code</th>
+                            <th>Name</th>
+                            <th>Category</th>
+                            <th>Description</th>
+                            <th>Quantity</th>
+                            <th>Last Updated</th>
+                            <th>Updated By</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var product in Model.Products.OrderByDescending(p => p.LastUpdatedAt.ToDateTime()))
+                        {
+                            <tr>
+                                <td>
+                                    @if (!string.IsNullOrEmpty(product.ImageUrl))
+                                    {
+                                        <img src="@product.ImageUrl" alt="Product Image" class="product-image-thumb" />
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">-</span>
+                                    }
+                                </td>
+                                <td>
+                                    @if (!string.IsNullOrEmpty(product.QrUrl))
+                                    {
+                                        <img src="@product.QrUrl" alt="QR Code" class="qr-preview" />
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">-</span>
+                                    }
+                                </td>
+                                <td>
+                                    <strong>@product.Name</strong>
+                                </td>
+                                <td>
+                                    @{
+                                        var categoryClass = product.Category.ToLower() switch
+                                        {
+                                            "laptop" => "category-laptop",
+                                            "desktop" => "category-desktop",
+                                            "camera" => "category-camera",
+                                            "printer" => "category-printer",
+                                            _ => "category-laptop"
+                                        };
+                                    }
+                                    <span class="category-badge @categoryClass">@product.Category</span>
+                                </td>
+                                <td>
+                                    <span class="text-muted" style="max-width: 300px; display: inline-block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="@product.Description">
+                                        @product.Description
+                                    </span>
+                                </td>
+                                <td>
+                                    <span class="badge bg-primary">@product.Quantity</span>
+                                </td>
+                                <td class="text-muted small">
+                                    @product.LastUpdatedAt.ToDateTime().ToLocalTime().ToString("MMM dd, yyyy HH:mm")
+                                </td>
+                                <td class="text-muted small">
+                                    @product.LastUpdatedBy
+                                </td>
+                                <td>
+                                    <div class="btn-group" role="group">
+                                        <a asp-page="/Admin/Products/Edit" asp-route-id="@product.Id" class="btn btn-sm btn-outline-primary" title="Edit">
+                                            <i class="fas fa-edit"></i>
+                                        </a>
+                                        @if (string.Equals(userRole, "admin", StringComparison.OrdinalIgnoreCase))
+                                        {
+                                            <form method="post" asp-page-handler="Delete" style="display: inline;" onsubmit="return confirm('Are you sure you want to delete this product? This action cannot be undone.');">
+                                                <input type="hidden" name="id" value="@product.Id" />
+                                                <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete">
+                                                    <i class="fas fa-trash"></i>
+                                                </button>
+                                            </form>
+                                        }
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else
+        {
+            <div class="text-center py-5">
+                <i class="fas fa-box-open fa-3x text-muted mb-3"></i>
+                <h5 class="text-muted">No Products Found</h5>
+                <p class="text-muted">Get started by adding your first product.</p>
+                <a asp-page="/Admin/Products/Create" class="btn btn-primary mt-2">
+                    <i class="fas fa-plus"></i> Add Product
+                </a>
+            </div>
+        }
+    </div>
+
+@await Html.PartialAsync("_AdminSidebarEnd")
+

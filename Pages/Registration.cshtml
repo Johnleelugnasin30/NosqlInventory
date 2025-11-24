@@ -1,0 +1,140 @@
+﻿@page
+@model NoSQlICTinventory.Pages.RegisterModel
+@{
+    Layout = null;
+    ViewData["Title"] = "Create Account - CWTP Asset Inventory";
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@ViewData["Title"]</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <link rel="stylesheet" href="~/css/registration.css" />
+</head>
+<body>
+    <div class="animated-bg"></div>
+    <div class="bg-overlay"></div>
+
+    <div class="container">
+        <div class="card">
+            <div class="header">
+                <div class="logo-container">
+                    <i class="fas fa-user-plus"></i>
+                </div>
+                <h1>Create Account</h1>
+                <p>Join CWTP Asset Inventory System</p>
+            </div>
+
+            @if (!string.IsNullOrEmpty(Model.SuccessMessage))
+            {
+                <div class="alert alert-success">
+                    <i class="fas fa-check-circle"></i> @Model.SuccessMessage
+                </div>
+            }
+
+            @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+            {
+                <div class="alert alert-danger">
+                    <i class="fas fa-exclamation-circle"></i> @Model.ErrorMessage
+                </div>
+            }
+
+            <form method="post" autocomplete="off">
+                <div class="form-group">
+                    <label asp-for="Input.Email">
+                        <i class="fas fa-envelope"></i> Email Address
+                    </label>
+                    <div class="input-wrapper">
+                        <i class="fas fa-envelope"></i>
+                        <input asp-for="Input.Email" type="email" placeholder="name@example.com" autocomplete="off" />
+                    </div>
+                    <span asp-validation-for="Input.Email" class="validation-message"></span>
+                </div>
+
+                <div class="form-group">
+                    <label asp-for="Input.Password">
+                        <i class="fas fa-lock"></i> Password
+                    </label>
+                    <div class="input-wrapper">
+                        <i class="fas fa-lock"></i>
+                        <input asp-for="Input.Password" type="password" id="password" placeholder="Enter your password" autocomplete="new-password" />
+                        <button type="button" class="password-toggle" onclick="togglePassword('password', this)">
+                            <i class="fas fa-eye"></i>
+                        </button>
+                    </div>
+                    <span asp-validation-for="Input.Password" class="validation-message"></span>
+                </div>
+
+                <div class="form-group">
+                    <label asp-for="Input.ConfirmPassword">
+                        <i class="fas fa-lock"></i> Confirm Password
+                    </label>
+                    <div class="input-wrapper">
+                        <i class="fas fa-lock"></i>
+                        <input asp-for="Input.ConfirmPassword" type="password" id="confirmPassword" placeholder="Confirm your password" autocomplete="new-password" />
+                        <button type="button" class="password-toggle" onclick="togglePassword('confirmPassword', this)">
+                            <i class="fas fa-eye"></i>
+                        </button>
+                    </div>
+                    <span asp-validation-for="Input.ConfirmPassword" class="validation-message"></span>
+                </div>
+
+                <div class="form-group">
+                    <label asp-for="Input.Nickname">
+                        <i class="fas fa-user-circle"></i> Nickname (Optional)
+                    </label>
+                    <div class="input-wrapper">
+                        <i class="fas fa-user-circle"></i>
+                        <input asp-for="Input.Nickname" type="text" placeholder="Enter your nickname" autocomplete="off" />
+                    </div>
+                    <span asp-validation-for="Input.Nickname" class="validation-message"></span>
+                    <small style="display: block; margin-top: 0.5rem; color: rgba(255, 255, 255, 0.7); font-size: 1rem;">
+                        <i class="fas fa-info-circle"></i> This will be displayed in your welcome message
+                    </small>
+                </div>
+
+                <button type="submit">
+                    <i class="fas fa-user-plus"></i> Create Account
+                </button>
+            </form>
+
+            <div class="links">
+                <a asp-page="/Account/Login">
+                    <i class="fas fa-arrow-left"></i> Back to Login
+                </a>
+            </div>
+
+            <a asp-page="/Index" class="back-link">
+                <i class="fas fa-home"></i> Return to Home
+            </a>
+        </div>
+    </div>
+
+    <script>
+        function togglePassword(inputId, button) {
+            const input = document.getElementById(inputId);
+            const icon = button.querySelector('i');
+            
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.classList.remove('fa-eye');
+                icon.classList.add('fa-eye-slash');
+            } else {
+                input.type = 'password';
+                icon.classList.remove('fa-eye-slash');
+                icon.classList.add('fa-eye');
+            }
+        }
+    </script>
+
+    @section Scripts {
+        <partial name="_ValidationScriptsPartial" />
+    }
+</body>
+</html>

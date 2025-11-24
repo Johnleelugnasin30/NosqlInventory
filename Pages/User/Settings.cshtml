@@ -1,0 +1,74 @@
+@page
+@model NoSQlICTinventory.Pages.User.SettingsModel
+@{
+    ViewData["Title"] = "User Settings";
+}
+
+@await Html.PartialAsync("_UserSidebar")
+<link rel="stylesheet" href="~/css/user-settings.css" />
+
+<main class="settings-main">
+    <div class="settings-container">
+        <div class="settings-header">
+            <h1><i class="fas fa-cog"></i> Account Settings</h1>
+            <p>Manage your account information and preferences</p>
+        </div>
+
+        @if (!string.IsNullOrEmpty(Model.Message))
+        {
+            <div class="alert alert-success">
+                <i class="fas fa-check-circle"></i> @Model.Message
+            </div>
+        }
+
+        @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+        {
+            <div class="alert alert-danger">
+                <i class="fas fa-exclamation-circle"></i> @Model.ErrorMessage
+            </div>
+        }
+
+        <div class="settings-content">
+            <!-- Account Information -->
+            <div class="settings-card">
+                <div class="card-header">
+                    <h2><i class="fas fa-user"></i> Account Information</h2>
+                </div>
+                <div class="card-body">
+                    <div class="info-grid">
+                        <div class="info-item">
+                            <label><i class="fas fa-user"></i> User ID</label>
+                            <p>@Model.CurrentUser?.Id</p>
+                        </div>
+                        <div class="info-item">
+                            <label><i class="fas fa-envelope"></i> Email</label>
+                            <p>@Model.CurrentUser?.Email</p>
+                        </div>
+                        <div class="info-item">
+                            <label><i class="fas fa-user-tag"></i> Nickname</label>
+                            <p>@(Model.CurrentUser?.Nickname ?? "Not set")</p>
+                        </div>
+                        <div class="info-item">
+                            <label><i class="fas fa-user-tag"></i> Role</label>
+                            <p>@(Model.CurrentUser?.Role ?? "user")</p>
+                        </div>
+                        <div class="info-item">
+                            <label><i class="fas fa-check-circle"></i> Status</label>
+                            <p>@(Model.CurrentUser?.Status ?? "pending")</p>
+                        </div>
+                        <div class="info-item">
+                            <label><i class="fas fa-calendar"></i> Account Created</label>
+                            <p>@(Model.CurrentUser?.CreatedAt != null ? Model.CurrentUser.CreatedAt.ToDateTime().ToLocalTime().ToString("MMM dd, yyyy HH:mm") : "N/A")</p>
+                        </div>
+                        <div class="info-item">
+                            <label><i class="fas fa-clock"></i> Last Login</label>
+                            <p>@(Model.CurrentUser?.LastLoginAt != null ? Model.CurrentUser.LastLoginAt.Value.ToDateTime().ToLocalTime().ToString("MMM dd, yyyy HH:mm") : "Never")</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+    </div>
+</main>
+
+@await Html.PartialAsync("_UserSidebarEnd")

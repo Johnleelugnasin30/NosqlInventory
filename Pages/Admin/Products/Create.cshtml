@@ -1,0 +1,174 @@
+@page
+@model NoSQlICTinventory.Pages.Admin.Products.CreateModel
+@{
+    ViewData["Title"] = "Create Product";
+    var userRole = User.FindFirst("role")?.Value ?? "";
+}
+
+@if (userRole == "editor")
+{
+    @await Html.PartialAsync("_EditorSidebar")
+}
+else
+{
+    @await Html.PartialAsync("_AdminSidebar")
+}
+<link rel="stylesheet" href="~/css/create-product.css" />
+    <div class="d-flex justify-content-between align-items-center mb-5">
+        <div>
+            <p class="text-uppercase text-muted mb-2" style="font-size: 1.1rem; font-weight: 600; letter-spacing: 1px;">Product Management</p>
+            <h2 class="mb-0" style="font-size: 2.8rem; font-weight: 800;">Create New Product</h2>
+        </div>
+        <a asp-page="/Admin/Products" class="btn btn-outline-secondary" style="font-size: 1.2rem; padding: 14px 24px;">
+            <i class="fas fa-arrow-left"></i> Back to Products
+        </a>
+    </div>
+
+    <div class="form-card">
+        <form method="post" enctype="multipart/form-data">
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+            <div class="form-container">
+                <div class="form-fields">
+                    <div class="row">
+                        <div class="col-md-6 mb-4">
+                            <label asp-for="Product.Name" class="form-label" style="font-size: 1.3rem; font-weight: 600;">Product Name <span class="text-danger">*</span></label>
+                            <input asp-for="Product.Name" class="form-control" required style="font-size: 1.2rem; padding: 16px 20px;" />
+                            <span asp-validation-for="Product.Name" class="text-danger" style="font-size: 1.1rem;"></span>
+                        </div>
+
+                        <div class="col-md-6 mb-4">
+                            <label asp-for="Product.Category" class="form-label" style="font-size: 1.3rem; font-weight: 600;">Category <span class="text-danger">*</span></label>
+                            <select asp-for="Product.Category" id="categorySelect" class="form-select" required onchange="updateImagePreview()" style="font-size: 1.2rem; padding: 16px 20px;">
+                                <option value="">Select Category</option>
+                                <option value="Laptop">Laptop</option>
+                                <option value="Desktop">Desktop</option>
+                                <option value="Camera">Camera</option>
+                                <option value="Printer">Printer</option>
+                                <option value="Monitor">Monitor</option>
+                                <option value="Other">Other</option>
+                            </select>
+                            <span asp-validation-for="Product.Category" class="text-danger" style="font-size: 1.1rem;"></span>
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label asp-for="Product.Description" class="form-label" style="font-size: 1.3rem; font-weight: 600;">Description <span class="text-danger">*</span></label>
+                        <textarea asp-for="Product.Description" class="form-control" rows="5" required style="font-size: 1.2rem; padding: 16px 20px;"></textarea>
+                        <span asp-validation-for="Product.Description" class="text-danger" style="font-size: 1.1rem;"></span>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-4">
+                            <label asp-for="Product.Quantity" class="form-label" style="font-size: 1.3rem; font-weight: 600;">Quantity <span class="text-danger">*</span></label>
+                            <input asp-for="Product.Quantity" type="number" min="0" class="form-control" required style="font-size: 1.2rem; padding: 16px 20px;" />
+                            <span asp-validation-for="Product.Quantity" class="text-danger" style="font-size: 1.1rem;"></span>
+                        </div>
+                        <div class="col-md-6 mb-4">
+                            <label asp-for="Product.Status" class="form-label" style="font-size: 1.3rem; font-weight: 600;">Status <span class="text-danger">*</span></label>
+                            <select asp-for="Product.Status" class="form-select" required style="font-size: 1.2rem; padding: 16px 20px;">
+                                <option value="available" selected>Available</option>
+                                <option value="borrowed">Borrowed</option>
+                                <option value="broken">Broken</option>
+                            </select>
+                            <small class="text-muted" style="font-size: 1rem;">Set the current status of this item.</small>
+                            <span asp-validation-for="Product.Status" class="text-danger" style="font-size: 1.1rem;"></span>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Product.ImageUrl" class="form-label" style="font-size: 1.3rem; font-weight: 600;">
+                            <i class="fas fa-image"></i> Product Image URL <span class="text-danger">*</span>
+                        </label>
+                        <input asp-for="Product.ImageUrl" class="form-control" placeholder="https://example.com/image.jpg" style="font-size: 1.2rem; padding: 16px 20px;" />
+                        <small class="text-muted" style="font-size: 1rem;">Enter the full URL address of the product image. If left empty, a default image will be assigned based on category.</small>
+                        <span asp-validation-for="Product.ImageUrl" class="text-danger"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Product.QrData" class="form-label" style="font-size: 1.3rem; font-weight: 600;">QR Code Data <span class="text-danger">*</span></label>
+                        <input asp-for="Product.QrData" class="form-control" placeholder="/User/ProductDetail/{id}" required style="font-size: 1.2rem; padding: 16px 20px;" />
+                        <small class="text-muted" style="font-size: 1rem;">Enter the data/URL for the QR code. Use {id} as placeholder for product ID.</small>
+                        <span asp-validation-for="Product.QrData" class="text-danger"></span>
+                    </div>
+
+                    <div class="alert alert-info" style="font-size: 1.1rem; padding: 18px 24px;">
+                        <i class="fas fa-info-circle"></i> A unique QR code will be automatically generated. The QR code will be larger for better scanning and will include the product image.
+                    </div>
+
+                    <div class="d-flex justify-content-between mt-5">
+                        <a asp-page="/Admin/Products" class="btn btn-outline-secondary" style="font-size: 1.2rem; padding: 16px 28px;">
+                            <i class="fas fa-times"></i> Cancel
+                        </a>
+                        <button type="submit" class="btn btn-primary" style="font-size: 1.3rem; padding: 16px 32px; font-weight: 600;">
+                            <i class="fas fa-save"></i> Create Product
+                        </button>
+                    </div>
+                </div>
+
+                <div class="image-preview-section">
+                    <div class="preview-card">
+                        <h5 class="mb-4" style="font-size: 1.5rem; font-weight: 700;"><i class="fas fa-image"></i> Product Image Preview</h5>
+                        <div id="imagePreview">
+                            <div class="preview-placeholder" style="font-size: 4rem;">
+                                <i class="fas fa-image"></i>
+                            </div>
+                            <p class="text-muted mb-0 mt-3" style="font-size: 1.1rem;">Enter image URL or select category to see preview</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+
+<script>
+    const categoryImages = {
+        'Laptop': 'https://images.unsplash.com/photo-1496181133206-80ce9b88a853?w=400&h=300&fit=crop',
+        'Desktop': 'https://images.unsplash.com/photo-1527864550417-7fd91fc51a46?w=400&h=300&fit=crop',
+        'Camera': 'https://images.unsplash.com/photo-1516035069371-29a1b244cc32?w=400&h=300&fit=crop',
+        'Printer': 'https://images.unsplash.com/photo-1611224923853-80b023f02d71?w=400&h=300&fit=crop',
+        'Monitor': 'https://images.unsplash.com/photo-1527443224154-c4a3942d3acf?w=400&h=300&fit=crop',
+        'Other': 'https://images.unsplash.com/photo-1563013544-6ae67c8e4e5a?w=400&h=300&fit=crop'
+    };
+
+    function updateImagePreview() {
+        const category = document.getElementById('categorySelect').value;
+        const imageUrl = document.querySelector('input[name="Product.ImageUrl"]').value;
+        const previewDiv = document.getElementById('imagePreview');
+        
+        // If image URL is provided, use it
+        if (imageUrl && imageUrl.trim() !== '') {
+            previewDiv.innerHTML = `
+                <img src="${imageUrl}" alt="Product Image" class="preview-image" onerror="this.onerror=null; this.src='${categoryImages[category] || ''}';" />
+                <p class="text-muted mb-0 mt-3" style="font-size: 1.1rem;"><strong>Custom Image</strong> - From URL</p>
+            `;
+        } else if (category && categoryImages[category]) {
+            previewDiv.innerHTML = `
+                <img src="${categoryImages[category]}" alt="${category}" class="preview-image" />
+                <p class="text-muted mb-0 mt-3" style="font-size: 1.1rem;"><strong>${category}</strong> - Default category image</p>
+            `;
+        } else {
+            previewDiv.innerHTML = `
+                <div class="preview-placeholder" style="font-size: 4rem;">
+                    <i class="fas fa-image"></i>
+                </div>
+                <p class="text-muted mb-0 mt-3" style="font-size: 1.1rem;">Enter image URL or select category</p>
+            `;
+        }
+    }
+    
+    // Update preview when image URL changes
+    document.addEventListener('DOMContentLoaded', function() {
+        const imageUrlInput = document.querySelector('input[name="Product.ImageUrl"]');
+        if (imageUrlInput) {
+            imageUrlInput.addEventListener('input', updateImagePreview);
+        }
+    });
+</script>
+
+@await Html.PartialAsync("_AdminSidebarEnd")
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}
+

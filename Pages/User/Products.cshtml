@@ -1,0 +1,330 @@
+@page
+@model NoSQlICTinventory.Pages.User.ProductsModel
+@{
+    ViewData["Title"] = "User Dashboard - Products";
+}
+
+@await Html.PartialAsync("_UserSidebar")
+<link rel="stylesheet" href="~/css/user-views.css" />
+<link rel="stylesheet" href="~/css/user-sidebar.css" />
+<style>
+    :root {
+        --primary: #2D7A4F;
+        --secondary: #1B4965;
+        --accent: #B73E3E;
+        --light: #f8f9fa;
+        --dark: #212529;
+    }
+    
+    .user-navbar {
+        background: white;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        padding: 1rem 0;
+        margin-bottom: 2rem;
+    }
+    
+    .user-navbar .container {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+    
+    .user-navbar .brand {
+        font-size: 1.5rem;
+        font-weight: 700;
+        color: var(--primary);
+        text-decoration: none;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    
+    .user-navbar .nav-links {
+        display: flex;
+        gap: 1.5rem;
+        align-items: center;
+    }
+    
+    .user-navbar .nav-links a {
+        color: var(--dark);
+        text-decoration: none;
+        font-weight: 500;
+        padding: 0.5rem 1rem;
+        border-radius: 8px;
+        transition: all 0.3s;
+    }
+    
+    .user-navbar .nav-links a:hover,
+    .user-navbar .nav-links a.active {
+        background: var(--primary);
+        color: white;
+    }
+    
+    .dashboard-header {
+        background: white;
+        padding: 2rem;
+        border-radius: 12px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        margin-bottom: 2rem;
+    }
+    
+    .dashboard-header h1 {
+        color: var(--dark);
+        margin-bottom: 0.5rem;
+    }
+    
+    .dashboard-header p {
+        color: #6c757d;
+        margin: 0;
+    }
+    
+    .product-card {
+        background: white;
+        border-radius: 12px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        transition: all 0.3s ease;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        animation: fadeInUp 0.5s ease-out;
+        position: relative;
+        overflow: hidden;
+    }
+    
+    .product-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: -100%;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+        transition: left 0.5s;
+    }
+    
+    .product-card:hover::before {
+        left: 100%;
+    }
+    
+    .product-card:hover {
+        transform: translateY(-8px) scale(1.02);
+        box-shadow: 0 8px 25px rgba(45, 122, 79, 0.2);
+    }
+    
+    @@keyframes fadeInUp {
+        from {
+            opacity: 0;
+            transform: translateY(20px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+    
+    @@keyframes pulse {
+        0%, 100% {
+            transform: scale(1);
+        }
+        50% {
+            transform: scale(1.05);
+        }
+    }
+    
+    .status-badge {
+        animation: pulse 2s infinite;
+    }
+    
+    .product-card .card-body {
+        flex: 1;
+        padding: 1.5rem;
+    }
+    
+    .product-card .card-title {
+        color: var(--dark);
+        font-weight: 700;
+        margin-bottom: 0.5rem;
+    }
+    
+    .product-card .category-badge {
+        display: inline-block;
+        background: var(--primary);
+        color: white;
+        padding: 0.25rem 0.75rem;
+        border-radius: 20px;
+        font-size: 0.85rem;
+        font-weight: 600;
+        margin-bottom: 1rem;
+    }
+    
+    .product-card .qr-section {
+        background: var(--light);
+        padding: 1rem;
+        text-align: center;
+        border-top: 1px solid #dee2e6;
+    }
+    
+    .product-card .qr-section img {
+        max-width: 150px;
+        height: auto;
+    }
+    
+    .empty-state {
+        text-align: center;
+        padding: 4rem 2rem;
+        background: white;
+        border-radius: 12px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+    
+    .empty-state i {
+        font-size: 4rem;
+        color: #dee2e6;
+        margin-bottom: 1rem;
+    }
+    
+    .btn-logout {
+        background: var(--accent);
+        color: white;
+        border: none;
+        padding: 0.5rem 1.5rem;
+        border-radius: 8px;
+        font-weight: 600;
+        text-decoration: none;
+        transition: all 0.3s;
+    }
+    
+    .btn-logout:hover {
+        background: #9a2f2f;
+        color: white;
+        transform: translateY(-2px);
+    }
+</style>
+
+<!-- Header Navbar -->
+<nav class="user-navbar">
+    <div class="container">
+        <a class="brand" asp-page="/User/Products">
+            <i class="fas fa-boxes"></i>
+            <span>CWTP Asset Inventory</span>
+        </a>
+        <div class="nav-links">
+            <a asp-page="/User/Products" class="active">
+                <i class="fas fa-th-large"></i> Available Products (@Model.Items.Count)
+            </a>
+        </div>
+    </div>
+</nav>
+
+<div class="container">
+    <div class="dashboard-header">
+        <h1><i class="fas fa-cube"></i> Asset Inventory</h1>
+        <p>View and monitor all available assets in the system</p>
+    </div>
+
+    @if (Model.Items.Any())
+    {
+        <div class="row g-4">
+            @foreach (var item in Model.Items)
+            {
+                <div class="col-lg-4 col-md-6">
+                    <a asp-page="/User/ProductDetail" asp-route-id="@item.Id" style="text-decoration: none; color: inherit;">
+                        <div class="product-card" style="cursor: pointer;">
+                            @if (!string.IsNullOrEmpty(item.ImageUrl))
+                            {
+                                <div class="product-image-section" style="width: 100%; height: 200px; overflow: hidden; background: #f8f9fa; display: flex; align-items: center; justify-content: center;">
+                                    <img src="@item.ImageUrl" alt="@item.Name" style="width: 100%; height: 100%; object-fit: cover;" onerror="this.style.display='none'; this.parentElement.innerHTML='<i class=\'fas fa-box fa-3x text-muted\'></i>';" />
+                                </div>
+                            }
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between align-items-start mb-2">
+                                    <h5 class="card-title mb-0">@item.Name</h5>
+                                    @if (item.Status == "available")
+                                    {
+                                        <span class="badge bg-success status-badge">
+                                            <i class="fas fa-check-circle"></i> Available
+                                        </span>
+                                    }
+                                    else if (item.Status == "borrowed")
+                                    {
+                                        <span class="badge bg-warning text-dark">
+                                            <i class="fas fa-hand-holding"></i> Borrowed
+                                        </span>
+                                    }
+                                    else if (item.Status == "broken")
+                                    {
+                                        <span class="badge bg-danger">
+                                            <i class="fas fa-exclamation-triangle"></i> Broken
+                                        </span>
+                                    }
+                                </div>
+                                <span class="category-badge">@item.Category</span>
+                                <p class="text-muted mb-3 mt-2">@item.Description</p>
+                                <div class="mb-2">
+                                    <strong>Quantity:</strong> <span class="badge bg-primary">@item.Quantity</span>
+                                </div>
+                                <small class="text-muted">
+                                    <i class="fas fa-clock"></i> 
+                                    Last updated: @item.LastUpdatedAt.ToDateTime().ToLocalTime().ToString("MMM dd, yyyy HH:mm")
+                                </small>
+                            </div>
+                            <div class="qr-section">
+                                <p class="small text-muted mb-2"><strong>QR Code</strong></p>
+                                <img src="@item.QrUrl" alt="QR code for @item.Name" class="img-fluid" />
+                                <p class="small text-muted mt-2 mb-0">
+                                    <i class="fas fa-mouse-pointer"></i> Click to view details
+                                </p>
+                            </div>
+                        </div>
+                    </a>
+                </div>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="empty-state">
+            <i class="fas fa-inbox"></i>
+            <h3>No Assets Available</h3>
+            <p class="text-muted">There are currently no assets in the system.</p>
+        </div>
+    }
+</div>
+
+@await Html.PartialAsync("_UserSidebarEnd")
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+
+<script>
+    // Bible Verses
+    const bibleVerses = [
+        { text: "For I know the plans I have for you, declares the Lord, plans to prosper you and not to harm you, plans to give you hope and a future.", reference: "Jeremiah 29:11" },
+        { text: "Trust in the Lord with all your heart and lean not on your own understanding.", reference: "Proverbs 3:5" },
+        { text: "I can do all this through him who gives me strength.", reference: "Philippians 4:13" },
+        { text: "Be strong and courageous. Do not be afraid; do not be discouraged, for the Lord your God will be with you wherever you go.", reference: "Joshua 1:9" },
+        { text: "Cast all your anxiety on him because he cares for you.", reference: "1 Peter 5:7" },
+        { text: "The Lord is my shepherd, I lack nothing.", reference: "Psalm 23:1" },
+        { text: "Do not be anxious about anything, but in every situation, by prayer and petition, with thanksgiving, present your requests to God.", reference: "Philippians 4:6" },
+        { text: "For God so loved the world that he gave his one and only Son, that whoever believes in him shall not perish but have eternal life.", reference: "John 3:16" },
+        { text: "The Lord will fight for you; you need only to be still.", reference: "Exodus 14:14" },
+        { text: "I have told you these things, so that in me you may have peace. In this world you will have trouble. But take heart! I have overcome the world.", reference: "John 16:33" }
+    ];
+
+    // Display random Bible verse
+    function displayBibleVerse() {
+        const randomVerse = bibleVerses[Math.floor(Math.random() * bibleVerses.length)];
+        const verseElement = document.getElementById('bibleVerse');
+        const referenceElement = document.getElementById('verseReference');
+        if (verseElement && referenceElement) {
+            verseElement.textContent = '"' + randomVerse.text + '"';
+            referenceElement.textContent = randomVerse.reference;
+        }
+    }
+
+    // Load verse on page load
+    document.addEventListener('DOMContentLoaded', function() {
+        displayBibleVerse();
+    });
+</script>
+
+
+

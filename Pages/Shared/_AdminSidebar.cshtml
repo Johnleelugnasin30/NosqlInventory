@@ -1,0 +1,67 @@
+@{
+    var currentPage = ViewContext.RouteData.Values["page"]?.ToString() ?? "";
+}
+<link rel="stylesheet" href="~/css/admin-sidebar.css" />
+
+<aside class="admin-sidebar">
+    <div class="sidebar-header">
+        <i class="fas fa-shield-alt brand-icon"></i>
+        <span class="brand-text">Admin Panel</span>
+    </div>
+    
+    <nav class="sidebar-nav">
+        <div class="nav-item">
+            <a asp-page="/Admin/Dashboard" class="nav-link @(currentPage == "/Admin/Dashboard" ? "active" : "")">
+                <i class="fas fa-home"></i>
+                <span>Dashboard</span>
+            </a>
+        </div>
+        
+        <div class="nav-item">
+            <a asp-page="/Admin/Products" class="nav-link @(currentPage.Contains("/Admin/Products") ? "active" : "")">
+                <i class="fas fa-boxes"></i>
+                <span>Products</span>
+            </a>
+        </div>
+        
+        <div class="nav-item">
+            <a asp-page="/Admin/Dashboard" class="nav-link @(currentPage == "/Admin/Dashboard" ? "active" : "")" onclick="document.getElementById('user-management-section').scrollIntoView({behavior: 'smooth'}); return false;">
+                <i class="fas fa-users"></i>
+                <span>User Management</span>
+            </a>
+        </div>
+        
+        <div class="nav-item">
+            <a asp-page="/Admin/BorrowRequests" class="nav-link @(currentPage == "/Admin/BorrowRequests" ? "active" : "")">
+                <i class="fas fa-hand-holding"></i>
+                <span>Borrow Requests</span>
+            </a>
+        </div>
+        
+        <div class="nav-item">
+            <a asp-page="/Admin/LoginHistory" class="nav-link @(currentPage == "/Admin/LoginHistory" ? "active" : "")">
+                <i class="fas fa-history"></i>
+                <span>Login History</span>
+            </a>
+        </div>
+        
+        <div class="nav-item">
+            <a asp-page="/Admin/FirebaseTest" class="nav-link @(currentPage == "/Admin/FirebaseTest" ? "active" : "")">
+                <i class="fas fa-database"></i>
+                <span>Firebase Test</span>
+            </a>
+        </div>
+
+        <div class="nav-divider"></div>
+
+        <div class="nav-item">
+            <a asp-page="/Account/Logout" class="nav-link logout">
+                <i class="fas fa-sign-out-alt"></i>
+                <span>Logout</span>
+            </a>
+        </div>
+    </nav>
+</aside>
+
+<div class="admin-content">
+
