@@ -1,0 +1,281 @@
+@page
+@model NoSQlICTinventory.Pages.User.ProfileModel
+@{
+    ViewData["Title"] = "My Profile";
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Profile - CWTP Asset Inventory System</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="~/css/coreui-theme.css" asp-append-version="true" />
+    <script src="~/js/header-functions.js" asp-append-version="true"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #e4e8ec 100%);
+            min-height: 100vh;
+            font-size: 18px;
+            color: #4a5568;
+        }
+
+        body.dark-mode {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: #e2e8f0;
+        }
+
+        .main-content {
+            padding: 2.5rem 3rem;
+            min-height: calc(100vh - 90px);
+        }
+
+        .breadcrumb {
+            display: flex;
+            align-items: center;
+            gap: 0.85rem;
+            margin-bottom: 2.5rem;
+            font-size: 1.15rem;
+        }
+
+        .breadcrumb a {
+            color: #667eea;
+            text-decoration: none;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-weight: 600;
+        }
+
+        .data-card {
+            background: white;
+            border-radius: 24px;
+            overflow: hidden;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.08);
+            margin-bottom: 2.5rem;
+            max-width: 800px;
+        }
+
+        body.dark-mode .data-card {
+            background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+        }
+
+        .data-card-header {
+            padding: 1.75rem 2.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        .data-card-title {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            color: white;
+            font-size: 1.65rem;
+            font-weight: 700;
+        }
+
+        .data-card-body {
+            padding: 2.5rem;
+        }
+
+        .form-group {
+            margin-bottom: 2rem;
+        }
+
+        .form-label {
+            display: block;
+            font-weight: 600;
+            color: #4a5568;
+            margin-bottom: 0.75rem;
+            font-size: 1.15rem;
+        }
+
+        body.dark-mode .form-label {
+            color: #e2e8f0;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 1rem 1.25rem;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            font-size: 1.15rem;
+            transition: all 0.3s ease;
+            background: white;
+        }
+
+        body.dark-mode .form-control {
+            background: #1e293b;
+            border-color: #475569;
+            color: #e2e8f0;
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.15);
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.75rem;
+            padding: 1rem 1.5rem;
+            border-radius: 14px;
+            font-weight: 700;
+            font-size: 1.1rem;
+            border: none;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-decoration: none;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 35px rgba(102, 126, 234, 0.55);
+        }
+
+        .profile-info {
+            background: linear-gradient(135deg, #f8fafc 0%, #edf2f7 100%);
+            padding: 2rem;
+            border-radius: 16px;
+            margin-bottom: 2rem;
+        }
+
+        body.dark-mode .profile-info {
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .profile-info-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem 0;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        body.dark-mode .profile-info-item {
+            border-bottom-color: #475569;
+        }
+
+        .profile-info-item:last-child {
+            border-bottom: none;
+        }
+
+        .profile-info-label {
+            font-weight: 600;
+            color: #718096;
+        }
+
+        .profile-info-value {
+            font-weight: 700;
+            color: #4a5568;
+        }
+
+        body.dark-mode .profile-info-value {
+            color: #e2e8f0;
+        }
+    </style>
+</head>
+<body>
+    @await Html.PartialAsync("_UserSidebar")
+
+    <main class="main-content">
+        <div class="breadcrumb">
+            <a href="/User/Products"><i class="fas fa-home"></i> Home</a>
+            <span class="breadcrumb-separator">/</span>
+            <span>My Profile</span>
+        </div>
+
+        @if (!string.IsNullOrEmpty(Model.Message))
+        {
+            <div class="alert alert-success">
+                <i class="fas fa-check-circle"></i> @Model.Message
+            </div>
+        }
+        @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+        {
+            <div class="alert alert-danger">
+                <i class="fas fa-exclamation-circle"></i> @Model.ErrorMessage
+            </div>
+        }
+
+        @if (Model.CurrentUser != null)
+        {
+            <div class="data-card">
+                <div class="data-card-header">
+                    <div class="data-card-title">
+                        <i class="fas fa-user-circle"></i> My Profile
+                    </div>
+                </div>
+                <div class="data-card-body">
+                    <div class="profile-info">
+                        <div class="profile-info-item">
+                            <span class="profile-info-label"><i class="fas fa-envelope"></i> Email:</span>
+                            <span class="profile-info-value">@Model.CurrentUser.Email</span>
+                        </div>
+                        <div class="profile-info-item">
+                            <span class="profile-info-label"><i class="fas fa-user-tag"></i> Role:</span>
+                            <span class="profile-info-value">@Model.CurrentUser.Role</span>
+                        </div>
+                        <div class="profile-info-item">
+                            <span class="profile-info-label"><i class="fas fa-info-circle"></i> Status:</span>
+                            <span class="profile-info-value">@Model.CurrentUser.Status</span>
+                        </div>
+                    </div>
+
+                    <form method="post">
+                        <div class="form-group">
+                            <label asp-for="Nickname" class="form-label">
+                                <i class="fas fa-user"></i> Nickname
+                            </label>
+                            <input asp-for="Nickname" class="form-control" placeholder="Enter your nickname (optional)" />
+                            <small style="color: #718096; margin-top: 0.5rem; display: block;">This will be displayed in the welcome message</small>
+                        </div>
+
+                        <div class="form-group">
+                            <label asp-for="ProfilePictureUrl" class="form-label">
+                                <i class="fas fa-image"></i> Profile Picture URL
+                            </label>
+                            <input asp-for="ProfilePictureUrl" type="url" class="form-control" placeholder="https://example.com/profile.jpg" />
+                            <small style="color: #718096; margin-top: 0.5rem; display: block;">Enter URL for your profile picture (optional)</small>
+                        </div>
+
+                        <div style="display: flex; gap: 1rem; margin-top: 2rem;">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-save"></i> Save Changes
+                            </button>
+                            <a href="/User/Products" class="btn" style="background: #718096; color: white;">
+                                <i class="fas fa-times"></i> Cancel
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        }
+    </main>
+</body>
+</html>
+

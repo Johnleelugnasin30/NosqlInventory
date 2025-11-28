@@ -10,13 +10,16 @@ namespace NoSQlICTinventory.Pages.Admin;
 public class ProductsModel : PageModel
 {
     private readonly ProductService _productService;
+    private readonly BorrowingService _borrowingService;
 
-    public ProductsModel(ProductService productService)
+    public ProductsModel(ProductService productService, BorrowingService borrowingService)
     {
         _productService = productService;
+        _borrowingService = borrowingService;
     }
 
     public IReadOnlyList<Product> Products { get; set; } = Array.Empty<Product>();
+    public Dictionary<string, bool> ProductHasActiveBorrows { get; set; } = new();
 
     [TempData]
     public string? Message { get; set; }
@@ -27,6 +30,15 @@ public class ProductsModel : PageModel
     public async Task OnGetAsync()
     {
         Products = await _productService.GetAllAsync();
+        
+        // Check for active borrows (approved but not returned) for each product
+        var allBorrows = await _borrowingService.GetAllAsync();
+        ProductHasActiveBorrows = Products.ToDictionary(
+            p => p.Id,
+            p => allBorrows.Any(b => b.ProductId == p.Id && 
+                                     b.Status == "approved" && 
+                                     b.ReturnDate == null)
+        );
     }
 
     public async Task<IActionResult> OnPostDeleteAsync(string id)
@@ -47,8 +59,9 @@ public class ProductsModel : PageModel
 
         try
         {
-            await _productService.DeleteAsync(id);
-            Message = "Product deleted successfully.";
+            var userEmail = User.Identity?.Name ?? "admin";
+            await _productService.DeleteAsync(id, userEmail);
+            Message = "Product moved to recycle bin successfully.";
         }
         catch (Exception ex)
         {

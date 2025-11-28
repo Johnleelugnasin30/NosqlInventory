@@ -201,7 +201,7 @@ public class UserService
         await _db!.Collection(CollectionName).Document(userId).UpdateAsync(updates);
     }
 
-    public async Task UpdateUserAsync(string userId, string email, string role, string status)
+    public async Task UpdateUserAsync(string userId, string email, string role, string status, string? nickname = null, string? profilePictureUrl = null)
     {
         if (_useInMemory)
         {
@@ -210,6 +210,8 @@ public class UserService
                 user.Email = email.ToLower();
                 user.Role = role;
                 user.Status = status;
+                if (nickname != null) user.Nickname = nickname;
+                if (profilePictureUrl != null) user.ProfilePictureUrl = profilePictureUrl;
                 if (status == "approved" && user.ApprovedAt == null)
                 {
                     user.ApprovedAt = Timestamp.GetCurrentTimestamp();
@@ -225,6 +227,9 @@ public class UserService
             { "Role", role },
             { "Status", status }
         };
+        
+        if (nickname != null) updates["Nickname"] = nickname;
+        if (profilePictureUrl != null) updates["ProfilePictureUrl"] = profilePictureUrl;
         
         if (status == "approved")
         {

@@ -11,66 +11,112 @@
     var profilePicture = currentUser?.ProfilePictureUrl ?? "";
 }
 
-<link rel="stylesheet" href="~/css/user-sidebar.css" />
+<link rel="stylesheet" href="~/css/coreui-theme.css" asp-append-version="true" />
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
 
-<aside class="user-sidebar">
+<aside class="sidebar">
     <div class="sidebar-header">
-        <div class="user-profile-section">
+        <div class="sidebar-logo" style="font-size: 1.5rem; font-weight: 700; display: flex; align-items: center; gap: 0.75rem; min-height: 50px;">
             @if (!string.IsNullOrEmpty(profilePicture))
             {
-                <img src="@profilePicture" alt="Profile" class="profile-picture" />
+                <img src="@profilePicture" alt="@displayName" style="width: 40px; height: 40px; border-radius: 50%; object-fit: cover; border: 2px solid rgba(255,255,255,0.3); flex-shrink: 0;" />
+            }
+            else if (!string.IsNullOrEmpty(displayName) && displayName.Length > 0)
+            {
+                <div style="width: 40px; height: 40px; border-radius: 50%; background: rgba(255,255,255,0.2); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 1.1rem; flex-shrink: 0;">
+                    @displayName.Substring(0, 1).ToUpper()
+                </div>
             }
             else
             {
-                <div class="profile-picture-placeholder">
-                    <i class="fas fa-user"></i>
+                <div style="width: 40px; height: 40px; border-radius: 50%; background: rgba(255,255,255,0.2); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 1.1rem; flex-shrink: 0;">
+                    <i class="fas fa-user" style="color: rgba(255,255,255,0.8);"></i>
                 </div>
             }
-            <div class="user-info">
-                <h3 class="welcome-text">Welcome!</h3>
-                <p class="user-name">@(!string.IsNullOrEmpty(currentUser?.Nickname) ? currentUser.Nickname : currentUser?.Email ?? userEmail)</p>
-                @if (!string.IsNullOrEmpty(currentUser?.Nickname))
-                {
-                    <span class="user-email">@userEmail</span>
-                }
-            </div>
+            @if (!string.IsNullOrEmpty(displayName))
+            {
+                <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 150px;">@displayName</span>
+            }
+            else
+            {
+                <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 150px;">User</span>
+            }
         </div>
     </div>
     
     <nav class="sidebar-nav">
-        <div class="nav-item">
-            <a asp-page="/User/Products" class="nav-link @(currentPage == "/User/Products" ? "active" : "")">
-                <i class="fas fa-th-large"></i>
-                <span>Dashboard</span>
-            </a>
+        <div class="nav-group">
+            <div class="nav-group-title">Main</div>
+            <div class="nav-item">
+                <a asp-page="/User/Dashboard" class="nav-link @(currentPage == "/User/Dashboard" ? "active" : "")">
+                    <i class="fas fa-home"></i>
+                    <span>Dashboard</span>
+                </a>
+            </div>
+            <div class="nav-item">
+                <a asp-page="/User/Products" class="nav-link @(currentPage == "/User/Products" ? "active" : "")">
+                    <i class="fas fa-boxes"></i>
+                    <span>Products</span>
+                </a>
+            </div>
         </div>
         
-        <div class="nav-item">
-            <a asp-page="/User/Settings" class="nav-link @(currentPage == "/User/Settings" ? "active" : "")">
-                <i class="fas fa-cog"></i>
-                <span>Settings</span>
-            </a>
-        </div>
-
-        <div class="nav-divider"></div>
-
-        <div class="nav-item">
-            <a asp-page="/Account/Logout" class="nav-link logout">
-                <i class="fas fa-sign-out-alt"></i>
-                <span>Logout</span>
-            </a>
+        <div class="nav-group">
+            <div class="nav-group-title">My Account</div>
+            <div class="nav-item">
+                <a asp-page="/User/MyBorrows" class="nav-link @(currentPage == "/User/MyBorrows" ? "active" : "")">
+                    <i class="fas fa-hand-holding"></i>
+                    <span>My Borrows</span>
+                </a>
+            </div>
+            <div class="nav-item">
+                <a asp-page="/User/Profile" class="nav-link @(currentPage == "/User/Profile" ? "active" : "")">
+                    <i class="fas fa-user-circle"></i>
+                    <span>My Profile</span>
+                </a>
+            </div>
+            <div class="nav-item">
+                <a asp-page="/User/Settings" class="nav-link @(currentPage == "/User/Settings" ? "active" : "")">
+                    <i class="fas fa-cog"></i>
+                    <span>Settings</span>
+                </a>
+            </div>
+            <div class="nav-item">
+                <a asp-page="/Account/Logout" class="nav-link">
+                    <i class="fas fa-sign-out-alt"></i>
+                    <span>Logout</span>
+                </a>
+            </div>
         </div>
     </nav>
-
-    <!-- Bible Verse Section -->
-    <div class="bible-verse-section">
-        <div class="verse-icon">
-            <i class="fas fa-book"></i>
+    
+    <div style="padding: 1rem; border-top: 1px solid rgba(255,255,255,0.1); margin-top: auto;">
+        <div style="text-align: center; color: rgba(255,255,255,0.7); font-size: 0.75rem; margin-bottom: 0.5rem;">
+            <i class="fas fa-book" style="font-size: 1.5rem; margin-bottom: 0.5rem; display: block;"></i>
+            <p id="bibleVerse" style="font-style: italic; line-height: 1.5; margin-bottom: 0.5rem;"></p>
+            <p id="verseReference" style="font-weight: 600;"></p>
         </div>
-        <p class="verse-text" id="bibleVerse"></p>
-        <p class="verse-reference" id="verseReference"></p>
     </div>
 </aside>
 
-<div class="user-content">
-
+<script>
+    const bibleVerses = [
+        { text: "For I know the plans I have for you, declares the Lord, plans to prosper you and not to harm you, plans to give you hope and a future.", reference: "Jeremiah 29:11" },
+        { text: "Trust in the Lord with all your heart and lean not on your own understanding.", reference: "Proverbs 3:5" },
+        { text: "I can do all this through him who gives me strength.", reference: "Philippians 4:13" }
+    ];
+    function displayBibleVerse() {
+        const randomVerse = bibleVerses[Math.floor(Math.random() * bibleVerses.length)];
+        const verseElement = document.getElementById('bibleVerse');
+        const referenceElement = document.getElementById('verseReference');
+        if (verseElement && referenceElement) {
+            verseElement.textContent = '"' + randomVerse.text + '"';
+            referenceElement.textContent = randomVerse.reference;
+        }
+    }
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', displayBibleVerse);
+    } else {
+        displayBibleVerse();
+    }
+</script>

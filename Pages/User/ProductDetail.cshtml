@@ -1,385 +1,652 @@
 @page "{id?}"
+@using System.Linq
 @model NoSQlICTinventory.Pages.User.ProductDetailModel
 @{
     ViewData["Title"] = "Product Details";
+    var userRole = User.FindFirst("role")?.Value ?? "";
+    Layout = null;
 }
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Product Details - CWTP Asset Inventory System</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="~/css/coreui-theme.css" asp-append-version="true" />
+    <script src="~/js/header-functions.js" asp-append-version="true"></script>
 
-@await Html.PartialAsync("_UserSidebar")
-<link rel="stylesheet" href="~/css/user-sidebar.css" />
-<style>
-    :root {
-        --primary: #2D7A4F;
-        --secondary: #1B4965;
-        --accent: #B73E3E;
-        --light: #f8f9fa;
-        --dark: #212529;
-    }
-    
-    body {
-        background: #f5f5f5;
-    }
-    
-    .user-navbar {
-        background: white;
-        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
-        padding: 1rem 0;
-        margin-bottom: 2rem;
-    }
-    
-    .user-navbar .container {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-    }
-    
-    .user-navbar .brand {
-        font-size: 1.5rem;
-        font-weight: 700;
-        color: var(--primary);
-        text-decoration: none;
-        display: flex;
-        align-items: center;
-        gap: 0.5rem;
-    }
-    
-    .user-navbar .nav-links {
-        display: flex;
-        gap: 1.5rem;
-        align-items: center;
-    }
-    
-    .user-navbar .nav-links a {
-        color: var(--dark);
-        text-decoration: none;
-        font-weight: 500;
-        padding: 0.5rem 1rem;
-        border-radius: 8px;
-        transition: all 0.3s;
-    }
-    
-    .user-navbar .nav-links a:hover,
-    .user-navbar .nav-links a.active {
-        background: var(--primary);
-        color: white;
-    }
-    
-    .detail-card {
-        background: white;
-        border-radius: 12px;
-        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
-        padding: 2rem;
-        margin-bottom: 2rem;
-    }
-    
-    .detail-header {
-        display: flex;
-        justify-content: space-between;
-        align-items: start;
-        margin-bottom: 2rem;
-        padding-bottom: 1.5rem;
-        border-bottom: 2px solid var(--light);
-    }
-    
-    .detail-title h1 {
-        color: var(--dark);
-        margin-bottom: 0.5rem;
-    }
-    
-    .detail-title .category-badge {
-        display: inline-block;
-        background: var(--primary);
-        color: white;
-        padding: 0.5rem 1rem;
-        border-radius: 20px;
-        font-size: 0.9rem;
-        font-weight: 600;
-    }
-    
-    .qr-display {
-        text-align: center;
-        background: var(--light);
-        padding: 2rem;
-        border-radius: 12px;
-        margin-top: 2rem;
-    }
-    
-    .qr-display img {
-        max-width: 300px;
-        height: auto;
-        margin-bottom: 1rem;
-    }
-    
-    .info-grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-        gap: 1.5rem;
-        margin-top: 2rem;
-    }
-    
-    .info-item {
-        padding: 1rem;
-        background: var(--light);
-        border-radius: 8px;
-    }
-    
-    .info-item label {
-        font-size: 0.85rem;
-        color: #6c757d;
-        text-transform: uppercase;
-        letter-spacing: 0.5px;
-        margin-bottom: 0.5rem;
-        display: block;
-    }
-    
-    .info-item .value {
-        font-size: 1.25rem;
-        font-weight: 700;
-        color: var(--dark);
-    }
-    
-    .btn-back {
-        background: var(--secondary);
-        color: white;
-        border: none;
-        padding: 0.75rem 1.5rem;
-        border-radius: 8px;
-        font-weight: 600;
-        text-decoration: none;
-        display: inline-flex;
-        align-items: center;
-        gap: 0.5rem;
-        transition: all 0.3s;
-    }
-    
-    .btn-back:hover {
-        background: #153a52;
-        color: white;
-        transform: translateY(-2px);
-    }
-    
-    .btn-logout {
-        background: var(--accent);
-        color: white;
-        border: none;
-        padding: 0.5rem 1.5rem;
-        border-radius: 8px;
-        font-weight: 600;
-        text-decoration: none;
-        transition: all 0.3s;
-    }
-    
-    .btn-logout:hover {
-        background: #9a2f2f;
-        color: white;
-        transform: translateY(-2px);
-    }
-</style>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
 
-<!-- Header Navbar -->
-<nav class="user-navbar">
-    <div class="container">
-        <a class="brand" asp-page="/User/Products">
-            <i class="fas fa-boxes"></i>
-            <span>CWTP Asset Inventory</span>
-        </a>
-        <div class="nav-links">
-            <a asp-page="/User/Products" class="active">
-                <i class="fas fa-th-large"></i> Available Products
-            </a>
-        </div>
-    </div>
-</nav>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #e4e8ec 100%);
+            min-height: 100vh;
+            font-size: 18px;
+            color: #4a5568;
+            transition: all 0.3s ease;
+        }
 
-<div class="container">
-    @if (Model.Product != null)
+        body.dark-mode {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: #e2e8f0;
+        }
+
+        body.dark-mode .data-card {
+            background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+        }
+
+        body.dark-mode .data-card-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        body.dark-mode .data-card-body {
+            color: #e2e8f0;
+        }
+
+        body.dark-mode .stat-card {
+            background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+        }
+
+        body.dark-mode .stat-label {
+            color: #cbd5e1;
+        }
+
+        body.dark-mode .stat-value {
+            color: #f1f5f9;
+        }
+
+        body.dark-mode .form-control {
+            background: #353535;
+            border-color: #475569;
+            color: #e2e8f0;
+        }
+
+        body.dark-mode .form-label {
+            color: #cbd5e1;
+        }
+
+        body.dark-mode .alert {
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        body.dark-mode .breadcrumb {
+            color: #cbd5e1;
+        }
+
+        body.dark-mode .breadcrumb a {
+            color: #a78bfa;
+        }
+
+        .main-content {
+            padding: 2.5rem 3rem;
+            min-height: calc(100vh - 90px);
+        }
+
+        .breadcrumb {
+            display: flex;
+            align-items: center;
+            gap: 0.85rem;
+            margin-bottom: 2.5rem;
+            font-size: 1.15rem;
+            color: #4a5568;
+        }
+
+        .breadcrumb a {
+            color: #667eea;
+            text-decoration: none;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-weight: 600;
+        }
+
+        .breadcrumb a i {
+            font-size: 1.25rem;
+        }
+
+        .breadcrumb a:hover {
+            color: #764ba2;
+        }
+
+        .breadcrumb-separator {
+            color: #a0aec0;
+            font-size: 1rem;
+        }
+
+        .alert {
+            display: flex;
+            align-items: center;
+            gap: 1.25rem;
+            padding: 1.5rem 2.25rem;
+            border-radius: 16px;
+            margin-bottom: 2.5rem;
+            font-weight: 600;
+            font-size: 1.2rem;
+        }
+
+        .alert i {
+            font-size: 1.75rem;
+        }
+
+        .alert-success {
+            background: linear-gradient(135deg, #d4fc79 0%, #96e6a1 100%);
+            color: #276749;
+            box-shadow: 0 6px 20px rgba(150, 230, 161, 0.3);
+        }
+
+        .alert-danger {
+            background: linear-gradient(135deg, #ff9a9e 0%, #fecfef 100%);
+            color: #c53030;
+            box-shadow: 0 6px 20px rgba(255, 154, 158, 0.3);
+        }
+
+        .alert-info {
+            background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%);
+            color: #1e40af;
+            box-shadow: 0 6px 20px rgba(168, 237, 234, 0.3);
+        }
+
+        .data-card {
+            background: white;
+            border-radius: 24px;
+            overflow: hidden;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.08);
+            margin-bottom: 2.5rem;
+        }
+
+        .data-card-header {
+            padding: 1.75rem 2.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        .data-card-title {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            color: white;
+            font-size: 1.65rem;
+            font-weight: 700;
+        }
+
+        .data-card-title i {
+            font-size: 1.85rem;
+        }
+
+        .data-card-body {
+            padding: 2.5rem;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #f8fafc 0%, #edf2f7 100%);
+            padding: 1.5rem;
+            border-radius: 16px;
+            border: 2px solid #e2e8f0;
+        }
+
+        .stat-label {
+            font-size: 1rem;
+            font-weight: 600;
+            color: #718096;
+            margin-bottom: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .stat-value {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: #4a5568;
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.55rem;
+            padding: 0.65rem 1.25rem;
+            border-radius: 50px;
+            font-size: 1rem;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .badge i {
+            font-size: 1rem;
+        }
+
+        .badge-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        .badge-success {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            color: white;
+            box-shadow: 0 4px 15px rgba(17, 153, 142, 0.3);
+        }
+
+        .badge-warning {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            box-shadow: 0 4px 15px rgba(240, 147, 251, 0.3);
+        }
+
+        .badge-danger {
+            background: linear-gradient(135deg, #eb3349 0%, #f45c43 100%);
+            color: white;
+            box-shadow: 0 4px 15px rgba(235, 51, 73, 0.3);
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .form-label {
+            display: block;
+            font-weight: 600;
+            color: #4a5568;
+            margin-bottom: 0.75rem;
+            font-size: 1.15rem;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 1rem 1.25rem;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            font-size: 1.15rem;
+            transition: all 0.3s ease;
+            background: white;
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.15);
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.75rem;
+            padding: 1rem 1.5rem;
+            border-radius: 14px;
+            font-weight: 700;
+            font-size: 1.1rem;
+            border: none;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-decoration: none;
+        }
+
+        .btn i {
+            font-size: 1.35rem;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 35px rgba(102, 126, 234, 0.55);
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 5rem 2.5rem;
+        }
+
+        .empty-state-icon {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 2.5rem;
+            color: white;
+            font-size: 3rem;
+            box-shadow: 0 15px 50px rgba(102, 126, 234, 0.45);
+        }
+
+        .empty-state-title {
+            font-size: 2rem;
+            font-weight: 800;
+            color: #4a5568;
+            margin-bottom: 1rem;
+        }
+
+        .empty-state-text {
+            color: #718096;
+            font-size: 1.25rem;
+        }
+    </style>
+</head>
+<body>
+    @if (userRole == "admin")
     {
-        <div class="detail-card">
-            <div class="detail-header">
-                <div class="detail-title">
-                    <h1>@Model.Product.Name</h1>
-                    <span class="category-badge">@Model.Product.Category</span>
-                </div>
-                <a asp-page="/User/Products" class="btn-back">
-                    <i class="fas fa-arrow-left"></i> Back to Dashboard
-                </a>
-            </div>
-            
-            <div class="info-grid">
-                <div class="info-item">
-                    <label>Product Name</label>
-                    <div class="value">@Model.Product.Name</div>
-                </div>
-                <div class="info-item">
-                    <label>Category</label>
-                    <div class="value">@Model.Product.Category</div>
-                </div>
-                <div class="info-item">
-                    <label>Quantity</label>
-                    <div class="value">@Model.Product.Quantity</div>
-                </div>
-                <div class="info-item">
-                    <label>Status</label>
-                    <div class="value">
-                        @if (Model.Product.Status == "available")
-                        {
-                            <span class="badge bg-success" style="font-size: 1rem; padding: 0.5rem 1rem;">
-                                <i class="fas fa-check-circle"></i> Available
-                            </span>
-                        }
-                        else if (Model.Product.Status == "borrowed")
-                        {
-                            <span class="badge bg-warning text-dark" style="font-size: 1rem; padding: 0.5rem 1rem;">
-                                <i class="fas fa-hand-holding"></i> Borrowed
-                            </span>
-                        }
-                        else if (Model.Product.Status == "broken")
-                        {
-                            <span class="badge bg-danger" style="font-size: 1rem; padding: 0.5rem 1rem;">
-                                <i class="fas fa-exclamation-triangle"></i> Broken
-                            </span>
-                        }
-                        else
-                        {
-                            <span class="badge bg-secondary" style="font-size: 1rem; padding: 0.5rem 1rem;">@Model.Product.Status</span>
-                        }
-                    </div>
-                </div>
-                <div class="info-item">
-                    <label>Last Updated</label>
-                    <div class="value">@Model.Product.LastUpdatedAt.ToDateTime().ToLocalTime().ToString("MMM dd, yyyy HH:mm")</div>
-                </div>
-            </div>
+        @await Html.PartialAsync("_AdminSidebar")
+    }
+    else if (userRole == "editor")
+    {
+        @await Html.PartialAsync("_EditorSidebar")
+    }
+    else
+    {
+        @await Html.PartialAsync("_UserSidebar")
+    }
+
+    <main class="main-content">
+        <div class="breadcrumb">
+            @if (userRole == "admin")
+            {
+                <a href="/Admin/Dashboard"><i class="fas fa-home"></i> Home</a>
+                <span class="breadcrumb-separator">/</span>
+                <a asp-page="/Admin/Products">Products</a>
+            }
+            else if (userRole == "editor")
+            {
+                <a href="/Editor/Dashboard"><i class="fas fa-home"></i> Home</a>
+                <span class="breadcrumb-separator">/</span>
+                <a asp-page="/Admin/Products">Products</a>
+            }
+            else
+            {
+                <a href="/User/Products"><i class="fas fa-home"></i> Home</a>
+                <span class="breadcrumb-separator">/</span>
+                <a asp-page="/User/Products">Products</a>
+            }
+            <span class="breadcrumb-separator">/</span>
+            <span>Details</span>
+        </div>
+
+        @if (Model.Product != null)
+        {
+            var hasPendingRequest = Model.MyRequests.Any(r => r.Status == "pending");
+            var approvedRequest = Model.MyRequests.FirstOrDefault(r => r.Status == "approved" && r.ReturnDate == null);
+            var hasApprovedRequest = approvedRequest != null;
+            var isAdminOrEditor = userRole == "admin" || userRole == "editor" || userRole == "useradmin";
             
             @if (!string.IsNullOrEmpty(Model.Message))
             {
-                <div class="alert alert-success alert-dismissible fade show mt-3" role="alert">
+                <div class="alert alert-success">
                     <i class="fas fa-check-circle"></i> @Model.Message
-                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
                 </div>
             }
             @if (!string.IsNullOrEmpty(Model.ErrorMessage))
             {
-                <div class="alert alert-danger alert-dismissible fade show mt-3" role="alert">
+                <div class="alert alert-danger">
                     <i class="fas fa-exclamation-circle"></i> @Model.ErrorMessage
-                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
                 </div>
             }
-            
-            @{
-                var hasPendingRequest = Model.MyRequests.Any(r => r.Status == "pending");
-                var hasApprovedRequest = Model.MyRequests.Any(r => r.Status == "approved");
-            }
-            
-            @if (Model.Product.Quantity <= 0)
-            {
-                <div class="mt-4 p-4 bg-danger bg-opacity-10 border border-danger rounded">
-                    <h5 class="mb-2"><i class="fas fa-exclamation-triangle"></i> Out of Stock</h5>
-                    <p class="mb-0">This item is currently out of stock (quantity: 0) and cannot be borrowed at this time.</p>
+
+            <div class="data-card">
+                <div class="data-card-header">
+                    <div class="data-card-title">
+                        <i class="fas fa-box"></i> @Model.Product.Name
+                    </div>
+                    <span class="badge badge-primary">@Model.Product.Category</span>
                 </div>
-            }
-            else if (Model.Product.Status == "available" && Model.Product.Quantity > 0 && !hasPendingRequest && !hasApprovedRequest)
-            {
-                <div class="mt-4 p-4 bg-light border rounded">
-                    <h5 class="mb-3"><i class="fas fa-hand-holding"></i> Request to Borrow</h5>
-                    <p class="text-muted mb-3"><i class="fas fa-info-circle"></i> Available Quantity: <strong>@Model.Product.Quantity</strong></p>
-                    <form method="post" asp-page-handler="Borrow">
-                        <input type="hidden" name="productId" value="@Model.Product.Id" />
-                        <div class="mb-3">
-                            <label for="borrowReason" class="form-label">Reason for borrowing (optional):</label>
-                            <textarea class="form-control" id="borrowReason" name="BorrowReason" rows="3" placeholder="Please provide a reason for borrowing this item..."></textarea>
+                <div class="data-card-body">
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <div class="stat-label">Product Name</div>
+                            <div class="stat-value" style="font-size: 1.15rem; color: #4a5568;">@Model.Product.Name</div>
                         </div>
-                        <button type="submit" class="btn btn-primary btn-lg">
-                            <i class="fas fa-paper-plane"></i> Submit Borrowing Request
-                        </button>
-                    </form>
+                        <div class="stat-card">
+                            <div class="stat-label">Category</div>
+                            <div class="stat-value" style="font-size: 1.15rem; color: #4a5568;">@Model.Product.Category</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-label">Available Quantity</div>
+                            <div class="stat-value" style="font-size: 1.15rem; color: #4a5568;">@Model.Product.Quantity</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-label">Status</div>
+                            <div class="stat-value" style="font-size: 1.15rem;">
+                                @if (Model.Product.Status == "available")
+                                {
+                                    <span class="badge badge-success">Available</span>
+                                }
+                                else if (Model.Product.Status == "borrowed")
+                                {
+                                    <span class="badge badge-danger">Borrowed</span>
+                                }
+                                else if (Model.Product.Status == "broken")
+                                {
+                                    <span class="badge badge-danger">Broken</span>
+                                }
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-label">Product ID</div>
+                            <div class="stat-value" style="font-size: 1rem; color: #4a5568; word-break: break-all;">@Model.Product.Id</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-label">Last Updated</div>
+                            <div class="stat-value" style="font-size: 1.15rem; color: #4a5568;">@Model.Product.LastUpdatedAt.ToDateTime().ToLocalTime().ToString("MMM dd, yyyy HH:mm")</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-label">Updated By</div>
+                            <div class="stat-value" style="font-size: 1.15rem; color: #4a5568;">@Model.Product.LastUpdatedBy</div>
+                        </div>
+                    </div>
                 </div>
-            }
-            else if (hasPendingRequest)
+            </div>
+
+            @if (!isAdminOrEditor)
             {
-                <div class="mt-4 p-4 bg-warning bg-opacity-10 border border-warning rounded">
-                    <h5 class="mb-2"><i class="fas fa-clock"></i> Pending Request</h5>
-                    <p class="mb-0">You have a pending borrowing request for this item. You will receive an email notification once it's reviewed.</p>
-                </div>
+                @if (Model.Product.Quantity <= 0)
+                {
+                    <div class="alert alert-danger">
+                        <i class="fas fa-exclamation-triangle"></i> <strong>Out of Stock</strong><br>
+                        This item is currently out of stock and cannot be borrowed.
+                    </div>
+                }
+                else if (Model.Product.Status != "available")
+                {
+                    <div class="alert alert-warning">
+                        <i class="fas fa-exclamation-triangle"></i> <strong>Not Available</strong><br>
+                        This item is currently @Model.Product.Status and cannot be borrowed.
+                    </div>
+                }
+                else if (hasPendingRequest)
+                {
+                    <div class="alert alert-info">
+                        <i class="fas fa-clock"></i> <strong>Request Pending</strong><br>
+                        You have a pending borrowing request for this item. Please wait for admin approval.
+                    </div>
+                }
+                else if (hasApprovedRequest && approvedRequest != null)
+                {
+                    <div class="alert alert-success">
+                        <i class="fas fa-check-circle"></i> <strong>Request Approved</strong><br>
+                        Your borrowing request has been approved. 
+                        @if (approvedRequest.DueDate.HasValue)
+                        {
+                            <span>Due date: @approvedRequest.DueDate.Value.ToDateTime().ToLocalTime().ToString("MMM dd, yyyy HH:mm")</span>
+                        }
+                    </div>
+                }
+                else if (Model.Product.Status == "available" && Model.Product.Quantity > 0)
+                {
+                    <div class="data-card">
+                        <div class="data-card-header">
+                            <div class="data-card-title">
+                                <i class="fas fa-hand-holding"></i> Request to Borrow
+                            </div>
+                        </div>
+                        <div class="data-card-body">
+                            <div style="background: linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(118, 75, 162, 0.1) 100%); padding: 1rem 1.5rem; border-radius: 12px; margin-bottom: 1.5rem; border-left: 4px solid #667eea;">
+                                <p style="color: #4a5568; margin: 0; font-size: 1.1rem; font-weight: 600;">
+                                    <i class="fas fa-info-circle" style="color: #667eea;"></i> Available Quantity: <strong style="color: #667eea;">@Model.Product.Quantity</strong>
+                                </p>
+                                <p style="color: #718096; margin: 0.5rem 0 0 0; font-size: 1rem;">
+                                    <i class="fas fa-envelope" style="color: #667eea;"></i> After submitting, your request will be reviewed by an administrator. You will receive an email notification once your request is approved.
+                                </p>
+                            </div>
+                            <form method="post" asp-page-handler="Borrow">
+                                <input type="hidden" name="productId" value="@Model.Product.Id" />
+                                <div class="form-group">
+                                    <label for="borrowReason" class="form-label">Reason for borrowing (optional):</label>
+                                    <textarea id="borrowReason" name="BorrowReason" rows="4" class="form-control" placeholder="Please provide a reason for borrowing this item..."></textarea>
+                                </div>
+                                <div class="form-group">
+                                    <label for="fromDate" class="form-label">From Date & Time:</label>
+                                    <input type="datetime-local" id="fromDate" name="FromDate" class="form-control" required min="@DateTime.Now.ToString("yyyy-MM-ddTHH:mm")" />
+                                </div>
+                                <div class="form-group">
+                                    <label for="toDate" class="form-label">To Date & Time:</label>
+                                    <input type="datetime-local" id="toDate" name="ToDate" class="form-control" required min="@DateTime.Now.ToString("yyyy-MM-ddTHH:mm")" />
+                                </div>
+                                <button type="submit" class="btn btn-primary" style="width: 100%; padding: 1rem 2rem; font-size: 1.25rem; font-weight: 700; box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);">
+                                    <i class="fas fa-hand-holding"></i> Request to Borrow Item
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                }
+                else if (hasPendingRequest)
+                {
+                    <div class="alert alert-info">
+                        <i class="fas fa-clock"></i> <strong>Pending Request</strong><br>
+                        You have a pending borrowing request for this item.
+                    </div>
+                }
+                else if (hasApprovedRequest && approvedRequest != null)
+                {
+                    var dueDate = approvedRequest.DueDate?.ToDateTime() ?? DateTime.UtcNow.AddDays(7);
+                    var daysUntilDue = (dueDate - DateTime.Now).Days;
+                    var isOverdue = daysUntilDue < 0;
+                    
+                    <div class="alert alert-success">
+                        <i class="fas fa-check-circle"></i> <strong>Request Approved</strong><br>
+                        Your borrowing request has been approved! Due date: @dueDate.ToString("MMM dd, yyyy HH:mm")
+                        @if (isOverdue)
+                        {
+                            <br><strong style="color: #dc3545;">⚠️ This item is overdue. Please return it immediately.</strong>
+                        }
+                    </div>
+
+                    @if (!string.IsNullOrEmpty(approvedRequest.QrCodeUrl))
+                    {
+                        <div class="data-card">
+                            <div class="data-card-header">
+                                <div class="data-card-title">
+                                    <i class="fas fa-qrcode"></i> Your Borrow Request QR Code
+                                </div>
+                            </div>
+                            <div class="data-card-body" style="text-align: center;">
+                                <p style="color: #718096; margin-bottom: 1.5rem; font-size: 1.15rem;">
+                                    Download and keep this QR code. You'll need it when returning the item.
+                                </p>
+                                <img src="@approvedRequest.QrCodeUrl" alt="QR code" style="max-width: 400px; width: 100%; border: 3px solid #667eea; border-radius: 16px; padding: 1.5rem; background: white; box-shadow: 0 10px 40px rgba(102, 126, 234, 0.2);" />
+                                <div style="margin-top: 1.5rem;">
+                                    <button onclick="downloadQRCode('@approvedRequest.Id', '@approvedRequest.QrCodeUrl', '@Model.Product.Name')" class="btn btn-primary">
+                                        <i class="fas fa-download"></i> Download QR Code
+                                    </button>
+                                </div>
+                                <div style="margin-top: 1.5rem; padding: 1rem; background: rgba(102, 126, 234, 0.1); border-radius: 12px;">
+                                    <p style="color: #4a5568; font-size: 1rem; margin: 0.5rem 0;"><strong>Borrow Date:</strong> @(approvedRequest.BorrowDate != null ? approvedRequest.BorrowDate.Value.ToDateTime().ToLocalTime().ToString("MMM dd, yyyy HH:mm") : "N/A")</p>
+                                    <p style="color: #4a5568; font-size: 1rem; margin: 0.5rem 0;"><strong>Due Date:</strong> @dueDate.ToString("MMM dd, yyyy HH:mm")</p>
+                                    @if (approvedRequest.FromDate != null && approvedRequest.ToDate != null)
+                                    {
+                                        var fromDate = approvedRequest.FromDate.Value.ToDateTime().ToLocalTime();
+                                        var toDate = approvedRequest.ToDate.Value.ToDateTime().ToLocalTime();
+                                        <p style="color: #4a5568; font-size: 1rem; margin: 0.5rem 0;"><strong>Requested Period:</strong> @fromDate.ToString("MMM dd, yyyy HH:mm") - @toDate.ToString("MMM dd, yyyy HH:mm")</p>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    }
+                }
             }
-            else if (hasApprovedRequest)
-            {
-                <div class="mt-4 p-4 bg-success bg-opacity-10 border border-success rounded">
-                    <h5 class="mb-2"><i class="fas fa-check-circle"></i> Request Approved</h5>
-                    <p class="mb-0">Your borrowing request has been approved! Please contact the administrator to arrange pickup.</p>
-                </div>
-            }
-            else if (Model.Product.Status != "available")
-            {
-                <div class="mt-4 p-4 bg-danger bg-opacity-10 border border-danger rounded">
-                    <h5 class="mb-2"><i class="fas fa-info-circle"></i> Item Not Available</h5>
-                    <p class="mb-0">This item is currently <strong>@Model.Product.Status</strong> and cannot be borrowed at this time.</p>
-                </div>
-            }
-            
+
             @if (!string.IsNullOrEmpty(Model.Product.ImageUrl))
             {
-                <div class="mt-4 mb-4">
-                    <label style="font-size: 0.85rem; color: #6c757d; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 0.5rem; display: block;">Product Image</label>
-                    <img src="@Model.Product.ImageUrl" alt="@Model.Product.Name" style="max-width: 400px; width: 100%; border-radius: 8px; border: 1px solid #dee2e6; padding: 0.5rem; background: white;" />
+                <div class="data-card">
+                    <div class="data-card-header">
+                        <div class="data-card-title">
+                            <i class="fas fa-image"></i> Product Image
+                        </div>
+                    </div>
+                    <div class="data-card-body" style="text-align: center;">
+                        <img src="@Model.Product.ImageUrl" alt="@Model.Product.Name" style="max-width: 600px; width: 100%; border-radius: 16px; border: 2px solid #e2e8f0; box-shadow: 0 10px 40px rgba(0,0,0,0.1);" />
+                    </div>
                 </div>
             }
-            
-            <div class="mt-4">
-                <label style="font-size: 0.85rem; color: #6c757d; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 0.5rem; display: block;">Description</label>
-                <p style="font-size: 1.1rem; color: var(--dark); line-height: 1.6;">@Model.Product.Description</p>
+
+            <div class="data-card">
+                <div class="data-card-header">
+                    <div class="data-card-title">
+                        <i class="fas fa-align-left"></i> Description
+                    </div>
+                </div>
+                <div class="data-card-body">
+                    <p style="font-size: 1.15rem; color: #4a5568; line-height: 1.8;">@Model.Product.Description</p>
+                </div>
             </div>
-            
-            <div class="qr-display">
-                <h3 style="margin-bottom: 1rem; color: var(--dark);">QR Code</h3>
-                <img src="@Model.Product.QrUrl" alt="QR code for @Model.Product.Name" style="max-width: 400px; width: 100%; height: auto; border: 2px solid #dee2e6; border-radius: 8px; padding: 1rem; background: white;" />
-                <p class="text-muted mt-3">Scan this QR code to access this product information</p>
-            </div>
-        </div>
-    }
-    else
-    {
-        <div class="detail-card text-center">
-            <h2>Product Not Found</h2>
-            <p class="text-muted">The product you're looking for doesn't exist or has been removed.</p>
-            <a asp-page="/User/Products" class="btn-back mt-3">
-                <i class="fas fa-arrow-left"></i> Back to Dashboard
-            </a>
-        </div>
-    }
-</div>
-
-@await Html.PartialAsync("_UserSidebarEnd")
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
-
-<script>
-    // Bible Verses
-    const bibleVerses = [
-        { text: "For I know the plans I have for you, declares the Lord, plans to prosper you and not to harm you, plans to give you hope and a future.", reference: "Jeremiah 29:11" },
-        { text: "Trust in the Lord with all your heart and lean not on your own understanding.", reference: "Proverbs 3:5" },
-        { text: "I can do all this through him who gives me strength.", reference: "Philippians 4:13" },
-        { text: "Be strong and courageous. Do not be afraid; do not be discouraged, for the Lord your God will be with you wherever you go.", reference: "Joshua 1:9" },
-        { text: "Cast all your anxiety on him because he cares for you.", reference: "1 Peter 5:7" },
-        { text: "The Lord is my shepherd, I lack nothing.", reference: "Psalm 23:1" },
-        { text: "Do not be anxious about anything, but in every situation, by prayer and petition, with thanksgiving, present your requests to God.", reference: "Philippians 4:6" },
-        { text: "For God so loved the world that he gave his one and only Son, that whoever believes in him shall not perish but have eternal life.", reference: "John 3:16" },
-        { text: "The Lord will fight for you; you need only to be still.", reference: "Exodus 14:14" },
-        { text: "I have told you these things, so that in me you may have peace. In this world you will have trouble. But take heart! I have overcome the world.", reference: "John 16:33" }
-    ];
-
-    // Display random Bible verse
-    function displayBibleVerse() {
-        const randomVerse = bibleVerses[Math.floor(Math.random() * bibleVerses.length)];
-        const verseElement = document.getElementById('bibleVerse');
-        const referenceElement = document.getElementById('verseReference');
-        if (verseElement && referenceElement) {
-            verseElement.textContent = '"' + randomVerse.text + '"';
-            referenceElement.textContent = randomVerse.reference;
         }
-    }
+        else
+        {
+            <div class="data-card">
+                <div class="data-card-body">
+                    <div class="empty-state">
+                        <div class="empty-state-icon"><i class="fas fa-box"></i></div>
+                        <div class="empty-state-title">Product Not Found</div>
+                        <div class="empty-state-text">The product you're looking for doesn't exist or has been removed.</div>
+                        <a asp-page="/User/Products" class="btn btn-primary" style="margin-top: 1.5rem;">
+                            <i class="fas fa-arrow-left"></i> Back to Products
+                        </a>
+                    </div>
+                </div>
+            </div>
+        }
+    </main>
 
-    // Load verse on page load
-    document.addEventListener('DOMContentLoaded', function() {
-        displayBibleVerse();
-    });
-</script>
+    <script>
+        function downloadQRCode(borrowId, qrUrl, productName) {
+            const link = document.createElement('a');
+            link.href = qrUrl;
+            link.download = `QRCode_${productName.replace(/[^a-z0-9]/gi, '_')}_${borrowId}.png`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
 
+        function toggleDarkMode() {
+            const body = document.body;
+            body.classList.toggle('dark-mode');
+            localStorage.setItem('darkMode', body.classList.contains('dark-mode') ? 'enabled' : 'disabled');
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            if (localStorage.getItem('darkMode') === 'enabled') {
+                document.body.classList.add('dark-mode');
+            }
+        });
+    </script>
+</body>
+</html>

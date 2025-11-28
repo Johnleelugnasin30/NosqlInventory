@@ -1,16 +1,33 @@
-/* Admin Sidebar Styles */
+/* ============================================
+   ADMIN SIDEBAR - Desktop Theme
+   ============================================ */
+
 .admin-sidebar {
     position: fixed;
     left: 0;
     top: 0;
     height: 100vh;
     width: 280px;
-    background: linear-gradient(180deg, #1a5f3f 0%, #1b5e20 100%);
+    background: linear-gradient(135deg, rgba(45, 106, 79, 0.95) 0%, rgba(30, 58, 95, 0.95) 100%);
+    backdrop-filter: blur(20px);
     color: white;
     padding: 0;
     z-index: 1000;
-    box-shadow: 2px 0 10px rgba(0,0,0,0.1);
+    box-shadow: 4px 0 30px rgba(0, 0, 0, 0.2);
     overflow-y: auto;
+    border-right: 1px solid rgba(255, 255, 255, 0.1);
+    animation: slideInLeft 0.5s ease-out;
+}
+
+@keyframes slideInLeft {
+    from {
+        transform: translateX(-100%);
+        opacity: 0;
+    }
+    to {
+        transform: translateX(0);
+        opacity: 1;
+    }
 }
 
 .admin-sidebar .sidebar-header {
@@ -117,7 +134,7 @@
     margin-left: 280px;
     width: calc(100% - 280px);
     min-height: 100vh;
-    padding: 30px;
+    padding: 2rem 3rem;
 }
 
 @media (max-width: 768px) {
@@ -136,5 +153,6 @@
         padding: 20px;
     }
 }
+
 
 

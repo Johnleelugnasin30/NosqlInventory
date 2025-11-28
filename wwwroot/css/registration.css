@@ -254,6 +254,13 @@ button[type="submit"]:active {
     transform: translateX(-5px);
 }
 
+.form-hint {
+    display: block;
+    margin-top: 0.5rem;
+    color: rgba(255, 255, 255, 0.7);
+    font-size: 1rem;
+}
+
 @media (max-width: 480px) {
     .card {
         padding: 40px 28px;

@@ -1,330 +1,706 @@
 @page
+@using NoSQlICTinventory.Services
+@using NoSQlICTinventory.Models
+@using System.Text.Json
 @model NoSQlICTinventory.Pages.User.ProductsModel
 @{
     ViewData["Title"] = "User Dashboard - Products";
+    Layout = null;
 }
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Products - CWTP Asset Inventory System</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="~/css/coreui-theme.css" asp-append-version="true" />
+    <script src="~/js/header-functions.js" asp-append-version="true"></script>
 
-@await Html.PartialAsync("_UserSidebar")
-<link rel="stylesheet" href="~/css/user-views.css" />
-<link rel="stylesheet" href="~/css/user-sidebar.css" />
-<style>
-    :root {
-        --primary: #2D7A4F;
-        --secondary: #1B4965;
-        --accent: #B73E3E;
-        --light: #f8f9fa;
-        --dark: #212529;
-    }
-    
-    .user-navbar {
-        background: white;
-        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
-        padding: 1rem 0;
-        margin-bottom: 2rem;
-    }
-    
-    .user-navbar .container {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-    }
-    
-    .user-navbar .brand {
-        font-size: 1.5rem;
-        font-weight: 700;
-        color: var(--primary);
-        text-decoration: none;
-        display: flex;
-        align-items: center;
-        gap: 0.5rem;
-    }
-    
-    .user-navbar .nav-links {
-        display: flex;
-        gap: 1.5rem;
-        align-items: center;
-    }
-    
-    .user-navbar .nav-links a {
-        color: var(--dark);
-        text-decoration: none;
-        font-weight: 500;
-        padding: 0.5rem 1rem;
-        border-radius: 8px;
-        transition: all 0.3s;
-    }
-    
-    .user-navbar .nav-links a:hover,
-    .user-navbar .nav-links a.active {
-        background: var(--primary);
-        color: white;
-    }
-    
-    .dashboard-header {
-        background: white;
-        padding: 2rem;
-        border-radius: 12px;
-        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
-        margin-bottom: 2rem;
-    }
-    
-    .dashboard-header h1 {
-        color: var(--dark);
-        margin-bottom: 0.5rem;
-    }
-    
-    .dashboard-header p {
-        color: #6c757d;
-        margin: 0;
-    }
-    
-    .product-card {
-        background: white;
-        border-radius: 12px;
-        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
-        transition: all 0.3s ease;
-        height: 100%;
-        display: flex;
-        flex-direction: column;
-        animation: fadeInUp 0.5s ease-out;
-        position: relative;
-        overflow: hidden;
-    }
-    
-    .product-card::before {
-        content: '';
-        position: absolute;
-        top: 0;
-        left: -100%;
-        width: 100%;
-        height: 100%;
-        background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
-        transition: left 0.5s;
-    }
-    
-    .product-card:hover::before {
-        left: 100%;
-    }
-    
-    .product-card:hover {
-        transform: translateY(-8px) scale(1.02);
-        box-shadow: 0 8px 25px rgba(45, 122, 79, 0.2);
-    }
-    
-    @@keyframes fadeInUp {
-        from {
-            opacity: 0;
-            transform: translateY(20px);
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
         }
-        to {
-            opacity: 1;
-            transform: translateY(0);
-        }
-    }
-    
-    @@keyframes pulse {
-        0%, 100% {
-            transform: scale(1);
-        }
-        50% {
-            transform: scale(1.05);
-        }
-    }
-    
-    .status-badge {
-        animation: pulse 2s infinite;
-    }
-    
-    .product-card .card-body {
-        flex: 1;
-        padding: 1.5rem;
-    }
-    
-    .product-card .card-title {
-        color: var(--dark);
-        font-weight: 700;
-        margin-bottom: 0.5rem;
-    }
-    
-    .product-card .category-badge {
-        display: inline-block;
-        background: var(--primary);
-        color: white;
-        padding: 0.25rem 0.75rem;
-        border-radius: 20px;
-        font-size: 0.85rem;
-        font-weight: 600;
-        margin-bottom: 1rem;
-    }
-    
-    .product-card .qr-section {
-        background: var(--light);
-        padding: 1rem;
-        text-align: center;
-        border-top: 1px solid #dee2e6;
-    }
-    
-    .product-card .qr-section img {
-        max-width: 150px;
-        height: auto;
-    }
-    
-    .empty-state {
-        text-align: center;
-        padding: 4rem 2rem;
-        background: white;
-        border-radius: 12px;
-        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
-    }
-    
-    .empty-state i {
-        font-size: 4rem;
-        color: #dee2e6;
-        margin-bottom: 1rem;
-    }
-    
-    .btn-logout {
-        background: var(--accent);
-        color: white;
-        border: none;
-        padding: 0.5rem 1.5rem;
-        border-radius: 8px;
-        font-weight: 600;
-        text-decoration: none;
-        transition: all 0.3s;
-    }
-    
-    .btn-logout:hover {
-        background: #9a2f2f;
-        color: white;
-        transform: translateY(-2px);
-    }
-</style>
 
-<!-- Header Navbar -->
-<nav class="user-navbar">
-    <div class="container">
-        <a class="brand" asp-page="/User/Products">
-            <i class="fas fa-boxes"></i>
-            <span>CWTP Asset Inventory</span>
-        </a>
-        <div class="nav-links">
-            <a asp-page="/User/Products" class="active">
-                <i class="fas fa-th-large"></i> Available Products (@Model.Items.Count)
-            </a>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #e4e8ec 100%);
+            min-height: 100vh;
+            font-size: 18px;
+            color: #4a5568;
+            transition: all 0.3s ease;
+        }
+
+        body.dark-mode {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: #e2e8f0;
+        }
+
+        .main-content {
+            padding: 2.5rem 3rem;
+            min-height: calc(100vh - 90px);
+        }
+
+        .breadcrumb {
+            display: flex;
+            align-items: center;
+            gap: 0.85rem;
+            margin-bottom: 2.5rem;
+            font-size: 1.15rem;
+            color: #4a5568;
+        }
+
+        .breadcrumb a {
+            color: #667eea;
+            text-decoration: none;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-weight: 600;
+        }
+
+        .product-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 2rem;
+            margin-bottom: 2.5rem;
+        }
+
+        .product-card {
+            background: white;
+            border-radius: 24px;
+            overflow: hidden;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.08);
+            transition: all 0.4s ease;
+            cursor: pointer;
+            display: block;
+        }
+
+        .product-card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 25px 60px rgba(0,0,0,0.18);
+        }
+
+        .product-image {
+            width: 100%;
+            height: 180px;
+            object-fit: cover;
+        }
+
+        .product-card-body {
+            padding: 1.75rem;
+        }
+
+        .product-title {
+            font-size: 1.35rem;
+            font-weight: 700;
+            color: #4a5568;
+            margin-bottom: 0.75rem;
+            line-height: 1.3;
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.55rem;
+            padding: 0.65rem 1.25rem;
+            border-radius: 50px;
+            font-size: 1rem;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .badge-success {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            color: white;
+            box-shadow: 0 4px 15px rgba(17, 153, 142, 0.3);
+        }
+
+        .product-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 1rem;
+            padding-top: 1rem;
+            border-top: 2px solid #e2e8f0;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.75rem;
+            padding: 0.85rem 1.5rem;
+            border-radius: 14px;
+            font-weight: 700;
+            font-size: 1.05rem;
+            border: none;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-decoration: none;
+        }
+
+        .btn-sm {
+            padding: 0.75rem 1.25rem;
+            font-size: 1rem;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 35px rgba(102, 126, 234, 0.55);
+        }
+
+        /* Modal Styles */
+        .category-modal {
+            display: none;
+            position: fixed;
+            z-index: 99999;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.75);
+            backdrop-filter: blur(5px);
+        }
+
+        .category-modal.show {
+            display: block !important;
+        }
+
+        .category-modal-content {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: white;
+            border-radius: 20px;
+            width: 90%;
+            max-width: 900px;
+            max-height: 85vh;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .category-modal-header {
+            padding: 1.5rem 2rem;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .category-modal-header h2 {
+            margin: 0;
+            font-size: 1.5rem;
+            font-weight: 700;
+        }
+
+        .category-modal-close {
+            background: rgba(255,255,255,0.2);
+            border: none;
+            color: white;
+            font-size: 2rem;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+        }
+
+        .category-modal-close:hover {
+            background: rgba(255,255,255,0.3);
+            transform: rotate(90deg);
+        }
+
+        .category-modal-body {
+            padding: 2rem;
+            overflow-y: auto;
+            flex: 1;
+        }
+
+        .modal-product-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .modal-product-card {
+            background: linear-gradient(135deg, #f8fafc 0%, #edf2f7 100%);
+            border-radius: 12px;
+            border: 2px solid #e2e8f0;
+            transition: all 0.3s ease;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .modal-product-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+        }
+
+        .modal-product-image {
+            width: 100%;
+            height: 180px;
+            object-fit: cover;
+        }
+
+        .modal-product-name {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: #4a5568;
+            margin-bottom: 0.5rem;
+        }
+
+        .modal-product-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 0.75rem;
+            padding-top: 0.75rem;
+            border-top: 1px solid #e2e8f0;
+        }
+    </style>
+</head>
+<body>
+    @await Html.PartialAsync("_UserSidebar")
+
+    <main class="main-content">
+        <div class="breadcrumb">
+            <a href="/User/Products"><i class="fas fa-home"></i> Home</a>
+            <span class="breadcrumb-separator">/</span>
+            <span>Asset Inventory</span>
         </div>
-    </div>
-</nav>
 
-<div class="container">
-    <div class="dashboard-header">
-        <h1><i class="fas fa-cube"></i> Asset Inventory</h1>
-        <p>View and monitor all available assets in the system</p>
-    </div>
+        @if (Model.CurrentUser != null)
+        {
+            <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 1.5rem 2rem; border-radius: 16px; margin-bottom: 2rem; color: white; box-shadow: 0 8px 25px rgba(102, 126, 234, 0.3);">
+                <h2 style="margin: 0; font-size: 1.75rem; font-weight: 700; display: flex; align-items: center; gap: 0.75rem;">
+                    <i class="fas fa-hand-sparkles"></i> Welcome, @(!string.IsNullOrEmpty(Model.CurrentUser.Nickname) ? Model.CurrentUser.Nickname : Model.CurrentUser.Email)!
+                </h2>
+            </div>
+        }
 
-    @if (Model.Items.Any())
-    {
-        <div class="row g-4">
-            @foreach (var item in Model.Items)
-            {
-                <div class="col-lg-4 col-md-6">
-                    <a asp-page="/User/ProductDetail" asp-route-id="@item.Id" style="text-decoration: none; color: inherit;">
-                        <div class="product-card" style="cursor: pointer;">
-                            @if (!string.IsNullOrEmpty(item.ImageUrl))
-                            {
-                                <div class="product-image-section" style="width: 100%; height: 200px; overflow: hidden; background: #f8f9fa; display: flex; align-items: center; justify-content: center;">
-                                    <img src="@item.ImageUrl" alt="@item.Name" style="width: 100%; height: 100%; object-fit: cover;" onerror="this.style.display='none'; this.parentElement.innerHTML='<i class=\'fas fa-box fa-3x text-muted\'></i>';" />
-                                </div>
-                            }
-                            <div class="card-body">
-                                <div class="d-flex justify-content-between align-items-start mb-2">
-                                    <h5 class="card-title mb-0">@item.Name</h5>
-                                    @if (item.Status == "available")
-                                    {
-                                        <span class="badge bg-success status-badge">
-                                            <i class="fas fa-check-circle"></i> Available
-                                        </span>
-                                    }
-                                    else if (item.Status == "borrowed")
-                                    {
-                                        <span class="badge bg-warning text-dark">
-                                            <i class="fas fa-hand-holding"></i> Borrowed
-                                        </span>
-                                    }
-                                    else if (item.Status == "broken")
-                                    {
-                                        <span class="badge bg-danger">
-                                            <i class="fas fa-exclamation-triangle"></i> Broken
-                                        </span>
-                                    }
-                                </div>
-                                <span class="category-badge">@item.Category</span>
-                                <p class="text-muted mb-3 mt-2">@item.Description</p>
-                                <div class="mb-2">
-                                    <strong>Quantity:</strong> <span class="badge bg-primary">@item.Quantity</span>
-                                </div>
-                                <small class="text-muted">
-                                    <i class="fas fa-clock"></i> 
-                                    Last updated: @item.LastUpdatedAt.ToDateTime().ToLocalTime().ToString("MMM dd, yyyy HH:mm")
-                                </small>
+        @if (Model.Categories.Any())
+        {
+            <div class="product-grid">
+                @foreach (var category in Model.Categories)
+                {
+                    var productCount = Model.CategoryProductCounts.ContainsKey(category) ? Model.CategoryProductCounts[category] : 0;
+                    var categoryImage = Model.CategoryImageUrls.ContainsKey(category) ? Model.CategoryImageUrls[category] : NoSQlICTinventory.Services.CategoryImageService.GetImageUrl(category);
+                    var fallbackImage = NoSQlICTinventory.Services.CategoryImageService.GetImageUrl("Other");
+                    <div class="product-card" data-category="@category">
+                        <div style="width: 100%; height: 180px; background: linear-gradient(135deg, #f8fafc 0%, #edf2f7 100%); display: flex; align-items: center; justify-content: center; overflow: hidden;">
+                            <img src="@categoryImage" alt="@category" class="product-image" style="object-fit: cover; width: 100%; height: 100%;" onerror="this.onerror=null; this.src='@fallbackImage';" />
+                        </div>
+                        <div class="product-card-body">
+                            <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 0.75rem;">
+                                <h3 class="product-title">@category</h3>
+                                <span class="badge badge-success"><i class="fas fa-check-circle"></i></span>
                             </div>
-                            <div class="qr-section">
-                                <p class="small text-muted mb-2"><strong>QR Code</strong></p>
-                                <img src="@item.QrUrl" alt="QR code for @item.Name" class="img-fluid" />
-                                <p class="small text-muted mt-2 mb-0">
-                                    <i class="fas fa-mouse-pointer"></i> Click to view details
-                                </p>
+                            <p style="font-size: 1.05rem; color: #718096; line-height: 1.6; margin-bottom: 1.25rem;">
+                                @productCount product(s) available
+                            </p>
+                            <div class="product-meta">
+                                <span style="font-size: 1.05rem; color: #718096; font-weight: 600;">
+                                    <i class="fas fa-layer-group"></i> @productCount items
+                                </span>
+                                <span class="btn btn-sm btn-primary">
+                                    <i class="fas fa-eye"></i> View
+                                </span>
                             </div>
                         </div>
-                    </a>
-                </div>
-            }
-        </div>
-    }
-    else
-    {
-        <div class="empty-state">
-            <i class="fas fa-inbox"></i>
-            <h3>No Assets Available</h3>
-            <p class="text-muted">There are currently no assets in the system.</p>
-        </div>
-    }
-</div>
-
-@await Html.PartialAsync("_UserSidebarEnd")
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
-
-<script>
-    // Bible Verses
-    const bibleVerses = [
-        { text: "For I know the plans I have for you, declares the Lord, plans to prosper you and not to harm you, plans to give you hope and a future.", reference: "Jeremiah 29:11" },
-        { text: "Trust in the Lord with all your heart and lean not on your own understanding.", reference: "Proverbs 3:5" },
-        { text: "I can do all this through him who gives me strength.", reference: "Philippians 4:13" },
-        { text: "Be strong and courageous. Do not be afraid; do not be discouraged, for the Lord your God will be with you wherever you go.", reference: "Joshua 1:9" },
-        { text: "Cast all your anxiety on him because he cares for you.", reference: "1 Peter 5:7" },
-        { text: "The Lord is my shepherd, I lack nothing.", reference: "Psalm 23:1" },
-        { text: "Do not be anxious about anything, but in every situation, by prayer and petition, with thanksgiving, present your requests to God.", reference: "Philippians 4:6" },
-        { text: "For God so loved the world that he gave his one and only Son, that whoever believes in him shall not perish but have eternal life.", reference: "John 3:16" },
-        { text: "The Lord will fight for you; you need only to be still.", reference: "Exodus 14:14" },
-        { text: "I have told you these things, so that in me you may have peace. In this world you will have trouble. But take heart! I have overcome the world.", reference: "John 16:33" }
-    ];
-
-    // Display random Bible verse
-    function displayBibleVerse() {
-        const randomVerse = bibleVerses[Math.floor(Math.random() * bibleVerses.length)];
-        const verseElement = document.getElementById('bibleVerse');
-        const referenceElement = document.getElementById('verseReference');
-        if (verseElement && referenceElement) {
-            verseElement.textContent = '"' + randomVerse.text + '"';
-            referenceElement.textContent = randomVerse.reference;
+                    </div>
+                }
+            </div>
         }
-    }
+        else
+        {
+            <div style="background: white; border-radius: 24px; padding: 5rem 2.5rem; text-align: center; box-shadow: 0 10px 40px rgba(0,0,0,0.08);">
+                <div style="width: 120px; height: 120px; border-radius: 50%; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); display: flex; align-items: center; justify-content: center; margin: 0 auto 2.5rem; color: white; font-size: 3rem; box-shadow: 0 15px 50px rgba(102, 126, 234, 0.45);">
+                    <i class="fas fa-inbox"></i>
+                </div>
+                <div style="font-size: 2rem; font-weight: 800; color: #4a5568; margin-bottom: 1rem;">No Categories Available</div>
+                <div style="color: #718096; font-size: 1.25rem;">There are currently no categories in the system.</div>
+            </div>
+        }
+    </main>
 
-    // Load verse on page load
-    document.addEventListener('DOMContentLoaded', function() {
-        displayBibleVerse();
-    });
-</script>
+    <!-- Category Products Modal -->
+    <div id="categoryModal" class="category-modal">
+        <div class="category-modal-content">
+            <div class="category-modal-header">
+                <h2 id="modalCategoryName">Category Products</h2>
+                <button type="button" id="closeModalBtn" class="category-modal-close">&times;</button>
+            </div>
+            <div class="category-modal-body" id="categoryModalBody">
+                <div style="text-align: center; padding: 3rem;">
+                    <i class="fas fa-spinner fa-spin" style="font-size: 2rem; color: #667eea; margin-bottom: 1rem;"></i>
+                    <p style="color: #718096; font-size: 1.25rem;">Loading products...</p>
+                </div>
+            </div>
+        </div>
+    </div>
 
+    <!-- Borrow Modal -->
+    <div id="borrowModal" class="category-modal">
+        <div class="category-modal-content" style="max-width: 600px;">
+            <div class="category-modal-header">
+                <h2 id="borrowModalProductName">Borrow Item</h2>
+                <button type="button" onclick="closeBorrowModal()" class="category-modal-close">&times;</button>
+            </div>
+            <div class="category-modal-body">
+                @if (!string.IsNullOrEmpty(Model.BorrowMessage))
+                {
+                    <div class="alert alert-success" style="margin-bottom: 1.5rem;">
+                        <i class="fas fa-check-circle"></i> @Model.BorrowMessage
+                    </div>
+                }
+                @if (!string.IsNullOrEmpty(Model.BorrowErrorMessage))
+                {
+                    <div class="alert alert-danger" style="margin-bottom: 1.5rem;">
+                        <i class="fas fa-exclamation-circle"></i> @Model.BorrowErrorMessage
+                    </div>
+                }
+                <form method="post" asp-page-handler="BorrowFromModal" id="borrowForm">
+                    <input type="hidden" asp-for="BorrowProductId" id="borrowProductId" />
+                    <div class="form-group">
+                        <label for="borrowReason" class="form-label">Reason for borrowing (optional):</label>
+                        <textarea id="borrowReason" name="BorrowReason" rows="4" class="form-control" placeholder="Please provide a reason for borrowing this item..."></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label for="borrowFromDate" class="form-label">From Date & Time:</label>
+                        <input type="datetime-local" id="borrowFromDate" name="BorrowFromDate" class="form-control" required min="@DateTime.Now.ToString("yyyy-MM-ddTHH:mm")" />
+                    </div>
+                    <div class="form-group">
+                        <label for="borrowToDate" class="form-label">To Date & Time:</label>
+                        <input type="datetime-local" id="borrowToDate" name="BorrowToDate" class="form-control" required min="@DateTime.Now.ToString("yyyy-MM-ddTHH:mm")" />
+                    </div>
+                    <div style="background: linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(118, 75, 162, 0.1) 100%); padding: 1rem 1.5rem; border-radius: 12px; margin-bottom: 1.5rem; border-left: 4px solid #667eea;">
+                        <p style="color: #4a5568; margin: 0; font-size: 1rem;">
+                            <i class="fas fa-info-circle" style="color: #667eea;"></i> After submitting, your request will be reviewed by an administrator. You will receive an email notification once your request is approved.
+                        </p>
+                    </div>
+                    <div style="display: flex; gap: 1rem; justify-content: flex-end;">
+                        <button type="button" onclick="closeBorrowModal()" class="btn" style="background: #718096; color: white;">Cancel</button>
+                        <button type="submit" class="btn btn-primary" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white;">
+                            <i class="fas fa-paper-plane"></i> Submit Request
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
 
+    <!-- Borrow Modal -->
+    <div id="borrowModal" class="category-modal">
+        <div class="category-modal-content" style="max-width: 600px;">
+            <div class="category-modal-header">
+                <h2 id="borrowModalProductName">Borrow Item</h2>
+                <button type="button" onclick="closeBorrowModal()" class="category-modal-close">&times;</button>
+            </div>
+            <div class="category-modal-body">
+                @if (!string.IsNullOrEmpty(Model.BorrowMessage))
+                {
+                    <div class="alert alert-success" style="margin-bottom: 1.5rem; padding: 1rem; border-radius: 8px; background: #10b981; color: white;">
+                        <i class="fas fa-check-circle"></i> @Model.BorrowMessage
+                    </div>
+                }
+                @if (!string.IsNullOrEmpty(Model.BorrowErrorMessage))
+                {
+                    <div class="alert alert-danger" style="margin-bottom: 1.5rem; padding: 1rem; border-radius: 8px; background: #ef4444; color: white;">
+                        <i class="fas fa-exclamation-circle"></i> @Model.BorrowErrorMessage
+                    </div>
+                }
+                <form method="post" asp-page-handler="BorrowFromModal" id="borrowForm">
+                    <input type="hidden" asp-for="BorrowProductId" id="borrowProductId" />
+                    <div class="form-group" style="margin-bottom: 1.5rem;">
+                        <label for="borrowReason" class="form-label" style="display: block; margin-bottom: 0.5rem; font-weight: 600; color: #4a5568;">Reason for borrowing (optional):</label>
+                        <textarea id="borrowReason" name="BorrowReason" rows="4" class="form-control" placeholder="Please provide a reason for borrowing this item..." style="width: 100%; padding: 0.75rem; border: 2px solid #e2e8f0; border-radius: 8px; font-size: 1rem;"></textarea>
+                    </div>
+                    <div class="form-group" style="margin-bottom: 1.5rem;">
+                        <label for="borrowFromDate" class="form-label" style="display: block; margin-bottom: 0.5rem; font-weight: 600; color: #4a5568;">From Date & Time:</label>
+                        <input type="datetime-local" id="borrowFromDate" name="BorrowFromDate" class="form-control" required min="@DateTime.Now.ToString("yyyy-MM-ddTHH:mm")" style="width: 100%; padding: 0.75rem; border: 2px solid #e2e8f0; border-radius: 8px; font-size: 1rem;" />
+                    </div>
+                    <div class="form-group" style="margin-bottom: 1.5rem;">
+                        <label for="borrowToDate" class="form-label" style="display: block; margin-bottom: 0.5rem; font-weight: 600; color: #4a5568;">To Date & Time:</label>
+                        <input type="datetime-local" id="borrowToDate" name="BorrowToDate" class="form-control" required min="@DateTime.Now.ToString("yyyy-MM-ddTHH:mm")" style="width: 100%; padding: 0.75rem; border: 2px solid #e2e8f0; border-radius: 8px; font-size: 1rem;" />
+                    </div>
+                    <div style="background: linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(118, 75, 162, 0.1) 100%); padding: 1rem 1.5rem; border-radius: 12px; margin-bottom: 1.5rem; border-left: 4px solid #667eea;">
+                        <p style="color: #4a5568; margin: 0; font-size: 1rem;">
+                            <i class="fas fa-info-circle" style="color: #667eea;"></i> After submitting, your request will be reviewed by an administrator. You will receive an email notification once your request is approved.
+                        </p>
+                    </div>
+                    <div style="display: flex; gap: 1rem; justify-content: flex-end;">
+                        <button type="button" onclick="closeBorrowModal()" class="btn" style="background: #718096; color: white; padding: 0.75rem 1.5rem; border-radius: 8px; border: none; cursor: pointer; font-weight: 600;">Cancel</button>
+                        <button type="submit" class="btn btn-primary" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 0.75rem 1.5rem; border-radius: 8px; border: none; cursor: pointer; font-weight: 600;">
+                            <i class="fas fa-paper-plane"></i> Submit Request
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
 
+    <script>
+        // Category products data
+        const categoryProductsData = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(
+            Model.CategoryProducts.ToDictionary(
+                kvp => kvp.Key,
+                kvp => kvp.Value.Select(p => new {
+                    id = p.Id,
+                    name = p.Name ?? "",
+                    description = p.Description ?? "",
+                    quantity = p.Quantity,
+                    status = p.Status ?? "available",
+                    imageUrl = p.ImageUrl ?? "",
+                    category = p.Category ?? ""
+                }).ToList()
+            )
+        ));
+
+        // Modal elements
+        const modal = document.getElementById('categoryModal');
+        const modalBody = document.getElementById('categoryModalBody');
+        const modalTitle = document.getElementById('modalCategoryName');
+        const closeBtn = document.getElementById('closeModalBtn');
+
+        // Function to show modal
+        function showCategoryModal(categoryName) {
+            console.log('Opening modal for category:', categoryName);
+            console.log('Available categories:', Object.keys(categoryProductsData));
+            
+            if (!modal || !modalBody || !modalTitle) {
+                alert('Error: Modal elements not found. Please refresh the page.');
+                console.error('Modal elements missing:', { modal, modalBody, modalTitle });
+                return;
+            }
+
+            // Set title
+            modalTitle.textContent = categoryName + ' Products';
+            
+            // Show modal
+            modal.classList.add('show');
+            modal.style.display = 'block';
+            document.body.style.overflow = 'hidden';
+
+            // Show loading
+            modalBody.innerHTML = '<div style="text-align: center; padding: 3rem;"><i class="fas fa-spinner fa-spin" style="font-size: 2rem; color: #667eea; margin-bottom: 1rem;"></i><p style="color: #718096;">Loading products...</p></div>';
+
+            // Get products
+            let products = categoryProductsData[categoryName] || [];
+            if (products.length === 0) {
+                const categoryKey = Object.keys(categoryProductsData).find(key => 
+                    key.toLowerCase() === categoryName.toLowerCase()
+                );
+                if (categoryKey) {
+                    products = categoryProductsData[categoryKey] || [];
+                }
+            }
+
+            console.log('Found products:', products.length);
+
+            // Display products
+            setTimeout(() => {
+                if (products.length === 0) {
+                    modalBody.innerHTML = '<div style="text-align: center; padding: 3rem;"><i class="fas fa-inbox" style="font-size: 3rem; color: #cbd5e0; margin-bottom: 1rem;"></i><p style="color: #718096; font-size: 1.25rem;">No products available in this category.</p></div>';
+                } else {
+                    let html = '<div class="modal-product-grid">';
+                    products.forEach(product => {
+                        const statusBadge = product.status === 'available' 
+                            ? '<span class="badge badge-success"><i class="fas fa-check-circle"></i> Available</span>'
+                            : product.status === 'borrowed'
+                            ? '<span class="badge badge-warning"><i class="fas fa-hand-holding"></i> Borrowed</span>'
+                            : '<span class="badge badge-danger"><i class="fas fa-exclamation-triangle"></i> Under Maintenance</span>';
+                        
+                        const imageUrl = product.imageUrl || 'https://via.placeholder.com/250x120';
+                        const productName = (product.name || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+                        const productDesc = (product.description || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+                        const isAvailable = product.status === 'available' && product.quantity > 0;
+                        
+                        html += `
+                            <div class="modal-product-card">
+                                <img src="${imageUrl}" alt="${productName}" class="modal-product-image" onerror="this.src='https://via.placeholder.com/250x120'" />
+                                <div style="padding: 1rem;">
+                                    <div class="modal-product-name">${productName}</div>
+                                    <div style="margin: 0.5rem 0;">${statusBadge}</div>
+                                    <p style="font-size: 0.9rem; color: #718096; margin-bottom: 0.75rem; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;">${productDesc}</p>
+                                    <div class="modal-product-meta">
+                                        <span style="font-size: 0.9rem; color: #718096; font-weight: 600;"><i class="fas fa-layer-group"></i> ${product.quantity} available</span>
+                                    </div>
+                                    <div style="margin-top: 1rem;">
+                                        ${isAvailable 
+                                            ? `<button type="button" onclick="showBorrowModal('${product.id}', '${productName.replace(/'/g, "\\'")}')" class="btn btn-sm btn-primary" style="width: 100%; text-align: center; display: block; padding: 0.75rem; border-radius: 8px; border: none; cursor: pointer; font-weight: 600; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white;"><i class="fas fa-hand-holding"></i> Borrow This Item</button>`
+                                            : `<button class="btn btn-sm" style="width: 100%; background: #e2e8f0; color: #718096; cursor: not-allowed;" disabled><i class="fas fa-ban"></i> Not Available</button>`
+                                        }
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                    });
+                    html += '</div>';
+                    modalBody.innerHTML = html;
+                }
+            }, 100);
+        }
+
+        // Function to close modal
+        function closeCategoryModal() {
+            if (modal) {
+                modal.classList.remove('show');
+                modal.style.display = 'none';
+                document.body.style.overflow = '';
+            }
+        }
+
+        // Event listeners
+        if (closeBtn) {
+            closeBtn.addEventListener('click', closeCategoryModal);
+        }
+
+        // Close when clicking outside
+        if (modal) {
+            modal.addEventListener('click', function(e) {
+                if (e.target === modal) {
+                    closeCategoryModal();
+                }
+            });
+        }
+
+        // Attach click handlers to category cards
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('Page loaded. Attaching event listeners...');
+            
+            const categoryCards = document.querySelectorAll('.product-card[data-category]');
+            console.log('Found category cards:', categoryCards.length);
+            
+            categoryCards.forEach(card => {
+                const category = card.getAttribute('data-category');
+                if (category) {
+                    card.addEventListener('click', function(e) {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        console.log('Category card clicked:', category);
+                        showCategoryModal(category);
+                    });
+                    
+                    // Also handle View button
+                    const viewBtn = card.querySelector('.btn-primary');
+                    if (viewBtn) {
+                        viewBtn.addEventListener('click', function(e) {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            console.log('View button clicked:', category);
+                            showCategoryModal(category);
+                        });
+                    }
+                }
+            });
+            
+            console.log('Event listeners attached successfully');
+        });
+
+        // Borrow modal functions
+        function showBorrowModal(productId, productName) {
+            const borrowModal = document.getElementById('borrowModal');
+            const borrowProductId = document.getElementById('borrowProductId');
+            const borrowProductName = document.getElementById('borrowModalProductName');
+            const borrowForm = document.getElementById('borrowForm');
+            
+            if (borrowModal && borrowProductId && borrowProductName) {
+                borrowProductId.value = productId;
+                borrowProductName.textContent = 'Borrow: ' + productName;
+                
+                // Reset form
+                if (borrowForm) {
+                    borrowForm.reset();
+                    borrowProductId.value = productId;
+                }
+                
+                // Set minimum dates
+                const now = new Date();
+                const minDateTime = now.toISOString().slice(0, 16);
+                const fromDateInput = document.getElementById('borrowFromDate');
+                const toDateInput = document.getElementById('borrowToDate');
+                if (fromDateInput) {
+                    fromDateInput.min = minDateTime;
+                    fromDateInput.value = '';
+                }
+                if (toDateInput) {
+                    toDateInput.min = minDateTime;
+                    toDateInput.value = '';
+                }
+                
+                borrowModal.classList.add('show');
+                borrowModal.style.display = 'block';
+                document.body.style.overflow = 'hidden';
+                
+                // Focus on reason field
+                setTimeout(() => {
+                    const reasonInput = document.getElementById('borrowReason');
+                    if (reasonInput) {
+                        reasonInput.focus();
+                    }
+                }, 100);
+            }
+        }
+
+        function closeBorrowModal() {
+            const borrowModal = document.getElementById('borrowModal');
+            if (borrowModal) {
+                borrowModal.classList.remove('show');
+                borrowModal.style.display = 'none';
+                document.body.style.overflow = '';
+            }
+        }
+
+        // Close borrow modal when clicking outside
+        document.addEventListener('DOMContentLoaded', function() {
+            const borrowModal = document.getElementById('borrowModal');
+            if (borrowModal) {
+                borrowModal.addEventListener('click', function(e) {
+                    if (e.target === borrowModal) {
+                        closeBorrowModal();
+                    }
+                });
+            }
+            
+            // Validate borrow form
+            const borrowForm = document.getElementById('borrowForm');
+            if (borrowForm) {
+                borrowForm.addEventListener('submit', function(e) {
+                    const fromDate = document.getElementById('borrowFromDate');
+                    const toDate = document.getElementById('borrowToDate');
+                    
+                    if (fromDate && toDate && fromDate.value && toDate.value) {
+                        const from = new Date(fromDate.value);
+                        const to = new Date(toDate.value);
+                        
+                        if (to <= from) {
+                            e.preventDefault();
+                            alert('To date must be after from date.');
+                            toDate.focus();
+                            return false;
+                        }
+                    }
+                });
+            }
+        });
+    </script>
+</body>
+</html>

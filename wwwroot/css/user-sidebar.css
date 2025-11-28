@@ -1,17 +1,34 @@
-/* User Sidebar Styles */
+/* ============================================
+   USER SIDEBAR - Desktop Theme
+   ============================================ */
+
 .user-sidebar {
     position: fixed;
     left: 0;
     top: 0;
     width: 280px;
     height: 100vh;
-    background: linear-gradient(180deg, #2D7A4F 0%, #1B4965 100%);
+    background: linear-gradient(135deg, rgba(45, 106, 79, 0.95) 0%, rgba(30, 58, 95, 0.95) 100%);
+    backdrop-filter: blur(20px);
     color: white;
     display: flex;
     flex-direction: column;
-    box-shadow: 2px 0 10px rgba(0, 0, 0, 0.1);
+    box-shadow: 4px 0 30px rgba(0, 0, 0, 0.2);
     z-index: 1000;
     overflow-y: auto;
+    border-right: 1px solid rgba(255, 255, 255, 0.1);
+    animation: slideInLeft 0.5s ease-out;
+}
+
+@keyframes slideInLeft {
+    from {
+        transform: translateX(-100%);
+        opacity: 0;
+    }
+    to {
+        transform: translateX(0);
+        opacity: 1;
+    }
 }
 
 .sidebar-header {

@@ -85,11 +85,17 @@ builder.Services.AddSingleton<BorrowingService>(sp =>
     var options = sp.GetRequiredService<ServiceModeOptions>();
     return new BorrowingService(db, options);
 });
-builder.Services.AddSingleton<AdminMessageService>(sp =>
+builder.Services.AddSingleton<CategoryImageService>(sp =>
 {
     var db = sp.GetService<FirestoreDb>();
     var options = sp.GetRequiredService<ServiceModeOptions>();
-    return new AdminMessageService(db, options);
+    return new CategoryImageService(db, options);
+});
+builder.Services.AddSingleton<NotificationService>(sp =>
+{
+    var db = sp.GetService<FirestoreDb>();
+    var options = sp.GetRequiredService<ServiceModeOptions>();
+    return new NotificationService(db, options);
 });
 
 builder.Services.AddSingleton<AdminInitializationService>(sp =>
@@ -107,15 +113,38 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
     {
         options.LoginPath = "/Account/Login";
         options.AccessDeniedPath = "/Account/Denied";
+        options.ExpireTimeSpan = TimeSpan.FromHours(24); // 24 hour session
+        options.SlidingExpiration = true;
+        options.Events.OnSigningOut = async context =>
+        {
+            // Record logout when session expires or user signs out
+            var loginHistoryService = context.HttpContext.RequestServices.GetRequiredService<LoginHistoryService>();
+            var userService = context.HttpContext.RequestServices.GetRequiredService<UserService>();
+            var userEmail = context.HttpContext.User?.Identity?.Name ?? "";
+            if (!string.IsNullOrEmpty(userEmail))
+            {
+                var user = await userService.GetByEmailAsync(userEmail);
+                if (user != null)
+                {
+                    await loginHistoryService.RecordLogoutAsync(user.Id);
+                }
+            }
+        };
     });
 
 builder.Services.AddAuthorization(options =>
 {
     options.AddPolicy("AdminOnly", policy => policy.RequireClaim("role", "admin"));
     options.AddPolicy("EditorOnly", policy => policy.RequireClaim("role", "editor"));
+    options.AddPolicy("UserAdminOnly", policy => policy.RequireClaim("role", "useradmin"));
     options.AddPolicy("AdminOrEditor", policy => policy.RequireAssertion(context =>
         context.User.HasClaim("role", "admin") || context.User.HasClaim("role", "editor")));
     options.AddPolicy("ApprovedUser", policy => policy.RequireClaim("status", "approved"));
+    options.AddPolicy("ApprovedUserOrAdminOrEditor", policy => policy.RequireAssertion(context =>
+        context.User.HasClaim("status", "approved") || 
+        context.User.HasClaim("role", "admin") || 
+        context.User.HasClaim("role", "editor") ||
+        context.User.HasClaim("role", "useradmin")));
 });
 
 var app = builder.Build();

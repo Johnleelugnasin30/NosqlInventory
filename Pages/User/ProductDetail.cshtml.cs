@@ -7,7 +7,7 @@ using NoSQlICTinventory.Services;
 
 namespace NoSQlICTinventory.Pages.User;
 
-[Authorize(Policy = "ApprovedUser")]
+[Authorize(Policy = "ApprovedUserOrAdminOrEditor")]
 public class ProductDetailModel : PageModel
 {
     private readonly ProductService _productService;
@@ -32,6 +32,12 @@ public class ProductDetailModel : PageModel
 
     [BindProperty]
     public string? BorrowReason { get; set; }
+
+    [BindProperty]
+    public DateTime? FromDate { get; set; }
+
+    [BindProperty]
+    public DateTime? ToDate { get; set; }
 
     public async Task<IActionResult> OnGetAsync(string? id)
     {
@@ -104,18 +110,46 @@ public class ProductDetailModel : PageModel
             return RedirectToPage(new { id = productId });
         }
 
-        // Check if user already has a pending request for this product
+        // Check if user already has a pending or approved request for this product
         var existingRequests = await _borrowingService.GetByUserIdAsync(user.Id);
-        if (existingRequests.Any(r => r.ProductId == productId && r.Status == "pending"))
+        if (existingRequests.Any(r => r.ProductId == productId && (r.Status == "pending" || r.Status == "approved")))
         {
-            ErrorMessage = "You already have a pending borrowing request for this item.";
+            ErrorMessage = "You already have a borrowing request for this item.";
+            return RedirectToPage(new { id = productId });
+        }
+
+        // Check if user already has any active borrow (approved but not returned)
+        var activeBorrows = existingRequests.Where(r => r.Status == "approved" && r.ReturnDate == null).ToList();
+        if (activeBorrows.Any())
+        {
+            ErrorMessage = "You can only borrow one item at a time. Please return your current borrowed item before requesting another one.";
+            return RedirectToPage(new { id = productId });
+        }
+
+        // Validate dates
+        if (!FromDate.HasValue || !ToDate.HasValue)
+        {
+            ErrorMessage = "Please select both From Date and To Date.";
+            return RedirectToPage(new { id = productId });
+        }
+
+        if (FromDate.Value >= ToDate.Value)
+        {
+            ErrorMessage = "To Date must be after From Date.";
+            return RedirectToPage(new { id = productId });
+        }
+
+        if (FromDate.Value < DateTime.Now)
+        {
+            ErrorMessage = "From Date cannot be in the past.";
             return RedirectToPage(new { id = productId });
         }
 
         try
         {
-            await _borrowingService.CreateRequestAsync(productId, product.Name, user.Id, userEmail, BorrowReason);
-            Message = "Borrowing request submitted successfully! You will receive an email notification once the admin reviews your request.";
+            var requestId = await _borrowingService.CreateRequestAsync(productId, product.Name, user.Id, userEmail, BorrowReason, FromDate.Value, ToDate.Value);
+            
+            Message = "✅ Borrowing request submitted successfully! Your request is now pending admin approval. You will receive an email notification at " + userEmail + " once the administrator reviews and approves your request.";
         }
         catch (Exception ex)
         {

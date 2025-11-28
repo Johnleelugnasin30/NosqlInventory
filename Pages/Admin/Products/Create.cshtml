@@ -3,8 +3,150 @@
 @{
     ViewData["Title"] = "Create Product";
     var userRole = User.FindFirst("role")?.Value ?? "";
+    Layout = null;
 }
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create Product - CWTP Asset Inventory System</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="~/css/coreui-theme.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/material-dashboard.css" asp-append-version="true" />
+    <script src="~/js/header-functions.js" asp-append-version="true"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
 
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #e4e8ec 100%);
+            min-height: 100vh;
+            font-size: 18px;
+            color: #2d3748;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1.25rem 2.5rem;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            box-shadow: 0 4px 20px rgba(102, 126, 234, 0.3);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header-left, .header-right {
+            display: flex;
+            align-items: center;
+            gap: 1.75rem;
+        }
+
+        .header-nav {
+            display: flex;
+            gap: 0.75rem;
+        }
+
+        .header-nav a {
+            color: rgba(255,255,255,0.95);
+            text-decoration: none;
+            font-weight: 600;
+            padding: 0.85rem 1.5rem;
+            border-radius: 12px;
+            transition: all 0.3s ease;
+            font-size: 1.15rem;
+            display: flex;
+            align-items: center;
+            gap: 0.65rem;
+        }
+
+        .header-nav a i {
+            font-size: 1.35rem;
+        }
+
+        .header-nav a:hover {
+            background: rgba(255,255,255,0.2);
+            color: white;
+            transform: translateY(-2px);
+        }
+
+        .header-icon {
+            width: 52px;
+            height: 52px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.15);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 1.45rem;
+        }
+
+        .header-icon:hover {
+            background: rgba(255,255,255,0.25);
+            transform: scale(1.1);
+        }
+
+        .header-profile {
+            width: 55px;
+            height: 55px;
+            border-radius: 50%;
+            border: 3px solid rgba(255,255,255,0.5);
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .header-profile:hover {
+            border-color: white;
+            transform: scale(1.08);
+        }
+
+        .main-content {
+            padding: 2.5rem 3rem;
+            min-height: calc(100vh - 90px);
+        }
+
+        .breadcrumb {
+            display: flex;
+            align-items: center;
+            gap: 0.85rem;
+            margin-bottom: 2.5rem;
+            font-size: 1.15rem;
+        }
+
+        .breadcrumb a {
+            color: #667eea;
+            text-decoration: none;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-weight: 600;
+        }
+
+        .breadcrumb a i {
+            font-size: 1.25rem;
+        }
+
+        .breadcrumb a:hover {
+            color: #764ba2;
+        }
+
+        .breadcrumb-separator {
+            color: #a0aec0;
+            font-size: 1rem;
+        }
+    </style>
+</head>
+<body>
 @if (userRole == "editor")
 {
     @await Html.PartialAsync("_EditorSidebar")
@@ -13,113 +155,115 @@ else
 {
     @await Html.PartialAsync("_AdminSidebar")
 }
-<link rel="stylesheet" href="~/css/create-product.css" />
-    <div class="d-flex justify-content-between align-items-center mb-5">
-        <div>
-            <p class="text-uppercase text-muted mb-2" style="font-size: 1.1rem; font-weight: 600; letter-spacing: 1px;">Product Management</p>
-            <h2 class="mb-0" style="font-size: 2.8rem; font-weight: 800;">Create New Product</h2>
-        </div>
-        <a asp-page="/Admin/Products" class="btn btn-outline-secondary" style="font-size: 1.2rem; padding: 14px 24px;">
-            <i class="fas fa-arrow-left"></i> Back to Products
-        </a>
+
+<main class="main-content">
+    <div class="breadcrumb">
+        <a href="/Admin/Dashboard"><i class="fas fa-home"></i> Home</a>
+        <span class="breadcrumb-separator">/</span>
+        <a href="/Admin/Products">Products</a>
+        <span class="breadcrumb-separator">/</span>
+        <span>Create</span>
     </div>
 
-    <div class="form-card">
-        <form method="post" enctype="multipart/form-data">
-            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+    <div class="enhanced-table-card" style="margin-top: 2rem;">
+        <div class="enhanced-table-header blue">
+            <div class="enhanced-table-title">
+                <i class="fas fa-plus-circle"></i>
+                <span>Create New Product</span>
+            </div>
+        </div>
+        <div class="enhanced-table-body" style="padding: 2rem;">
+            <form method="post">
+                <div asp-validation-summary="All" class="alert alert-danger" style="display: none;"></div>
+                @if (!ViewData.ModelState.IsValid)
+                {
+                    <div class="alert alert-danger">
+                        <ul style="margin: 0; padding-left: 1.5rem;">
+                            @foreach (var error in ViewData.ModelState.Values.SelectMany(v => v.Errors))
+                            {
+                                <li>@error.ErrorMessage</li>
+                            }
+                        </ul>
+                    </div>
+                }
 
-            <div class="form-container">
-                <div class="form-fields">
-                    <div class="row">
-                        <div class="col-md-6 mb-4">
-                            <label asp-for="Product.Name" class="form-label" style="font-size: 1.3rem; font-weight: 600;">Product Name <span class="text-danger">*</span></label>
-                            <input asp-for="Product.Name" class="form-control" required style="font-size: 1.2rem; padding: 16px 20px;" />
-                            <span asp-validation-for="Product.Name" class="text-danger" style="font-size: 1.1rem;"></span>
+                <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 3rem; max-width: 100%;">
+                <div>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; margin-bottom: 2rem;">
+                        <div class="form-group">
+                            <label asp-for="Product.Name" style="font-size: 1.25rem; font-weight: 600; margin-bottom: 0.75rem; display: block; color: var(--text-primary);"><i class="fas fa-tag"></i> Product Name <span style="color: #8B2635;">*</span></label>
+                            <input asp-for="Product.Name" class="form-control" style="font-size: 1.25rem; padding: 1rem 1.5rem;" required />
+                            <span asp-validation-for="Product.Name" class="text-danger"></span>
                         </div>
 
-                        <div class="col-md-6 mb-4">
-                            <label asp-for="Product.Category" class="form-label" style="font-size: 1.3rem; font-weight: 600;">Category <span class="text-danger">*</span></label>
-                            <select asp-for="Product.Category" id="categorySelect" class="form-select" required onchange="updateImagePreview()" style="font-size: 1.2rem; padding: 16px 20px;">
-                                <option value="">Select Category</option>
-                                <option value="Laptop">Laptop</option>
-                                <option value="Desktop">Desktop</option>
-                                <option value="Camera">Camera</option>
-                                <option value="Printer">Printer</option>
-                                <option value="Monitor">Monitor</option>
-                                <option value="Other">Other</option>
-                            </select>
-                            <span asp-validation-for="Product.Category" class="text-danger" style="font-size: 1.1rem;"></span>
+                        <div class="form-group">
+                            <label asp-for="Product.Category" style="font-size: 1.25rem; font-weight: 600; margin-bottom: 0.75rem; display: block; color: var(--text-primary);"><i class="fas fa-tags"></i> Category <span style="color: #8B2635;">*</span></label>
+                            <div style="display: flex; gap: 0.5rem;">
+                                <select asp-for="Product.Category" id="categorySelect" class="form-control" style="font-size: 1.25rem; padding: 1rem 1.5rem; flex: 1;" required onchange="updateImagePreview()">
+                                    <option value="">Select Category</option>
+                                    @foreach (var category in Model.Categories)
+                                    {
+                                        <option value="@category">@category</option>
+                                    }
+                                </select>
+                                <a asp-page="/Admin/Categories" class="btn" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 1rem 1.5rem; border-radius: 12px; text-decoration: none; font-weight: 600; white-space: nowrap;">
+                                    <i class="fas fa-cog"></i> Manage Categories
+                                </a>
+                            </div>
+                            <span asp-validation-for="Product.Category" class="text-danger"></span>
                         </div>
                     </div>
 
-                    <div class="mb-4">
-                        <label asp-for="Product.Description" class="form-label" style="font-size: 1.3rem; font-weight: 600;">Description <span class="text-danger">*</span></label>
-                        <textarea asp-for="Product.Description" class="form-control" rows="5" required style="font-size: 1.2rem; padding: 16px 20px;"></textarea>
-                        <span asp-validation-for="Product.Description" class="text-danger" style="font-size: 1.1rem;"></span>
+                    <div class="form-group" style="margin-bottom: 2rem;">
+                        <label asp-for="Product.Description" style="font-size: 1.25rem; font-weight: 600; margin-bottom: 0.75rem; display: block; color: var(--text-primary);"><i class="fas fa-align-left"></i> Description <span style="color: #8B2635;">*</span></label>
+                        <textarea asp-for="Product.Description" class="form-control" style="font-size: 1.25rem; padding: 1rem 1.5rem; min-height: 150px;" rows="6" required></textarea>
+                        <span asp-validation-for="Product.Description" class="text-danger"></span>
                     </div>
 
-                    <div class="row">
-                        <div class="col-md-6 mb-4">
-                            <label asp-for="Product.Quantity" class="form-label" style="font-size: 1.3rem; font-weight: 600;">Quantity <span class="text-danger">*</span></label>
-                            <input asp-for="Product.Quantity" type="number" min="0" class="form-control" required style="font-size: 1.2rem; padding: 16px 20px;" />
-                            <span asp-validation-for="Product.Quantity" class="text-danger" style="font-size: 1.1rem;"></span>
-                        </div>
-                        <div class="col-md-6 mb-4">
-                            <label asp-for="Product.Status" class="form-label" style="font-size: 1.3rem; font-weight: 600;">Status <span class="text-danger">*</span></label>
-                            <select asp-for="Product.Status" class="form-select" required style="font-size: 1.2rem; padding: 16px 20px;">
-                                <option value="available" selected>Available</option>
-                                <option value="borrowed">Borrowed</option>
-                                <option value="broken">Broken</option>
-                            </select>
-                            <small class="text-muted" style="font-size: 1rem;">Set the current status of this item.</small>
-                            <span asp-validation-for="Product.Status" class="text-danger" style="font-size: 1.1rem;"></span>
-                        </div>
+                    <div class="form-group" style="margin-bottom: 2rem;">
+                        <label asp-for="Product.Quantity" style="font-size: 1.25rem; font-weight: 600; margin-bottom: 0.75rem; display: block; color: var(--text-primary);"><i class="fas fa-layer-group"></i> Quantity <span style="color: #8B2635;">*</span></label>
+                        <input asp-for="Product.Quantity" type="number" min="0" class="form-control" style="font-size: 1.25rem; padding: 1rem 1.5rem;" required />
+                        <span asp-validation-for="Product.Quantity" class="text-danger"></span>
                     </div>
 
-                    <div class="mb-3">
-                        <label asp-for="Product.ImageUrl" class="form-label" style="font-size: 1.3rem; font-weight: 600;">
-                            <i class="fas fa-image"></i> Product Image URL <span class="text-danger">*</span>
-                        </label>
-                        <input asp-for="Product.ImageUrl" class="form-control" placeholder="https://example.com/image.jpg" style="font-size: 1.2rem; padding: 16px 20px;" />
-                        <small class="text-muted" style="font-size: 1rem;">Enter the full URL address of the product image. If left empty, a default image will be assigned based on category.</small>
+                    <div class="form-group" style="margin-bottom: 2rem;">
+                        <label asp-for="Product.ImageUrl" style="font-size: 1.25rem; font-weight: 600; margin-bottom: 0.75rem; display: block; color: var(--text-primary);"><i class="fas fa-image"></i> Product Image URL <span style="color: #8B2635;">*</span></label>
+                        <input asp-for="Product.ImageUrl" class="form-control" style="font-size: 1.25rem; padding: 1rem 1.5rem;" placeholder="https://example.com/image.jpg" />
+                        <small style="color: var(--text-secondary); font-size: 1.125rem; margin-top: 0.75rem; display: block;">Enter the full URL address of the product image. If left empty, a default image will be assigned based on category.</small>
                         <span asp-validation-for="Product.ImageUrl" class="text-danger"></span>
                     </div>
 
-                    <div class="mb-3">
-                        <label asp-for="Product.QrData" class="form-label" style="font-size: 1.3rem; font-weight: 600;">QR Code Data <span class="text-danger">*</span></label>
-                        <input asp-for="Product.QrData" class="form-control" placeholder="/User/ProductDetail/{id}" required style="font-size: 1.2rem; padding: 16px 20px;" />
-                        <small class="text-muted" style="font-size: 1rem;">Enter the data/URL for the QR code. Use {id} as placeholder for product ID.</small>
-                        <span asp-validation-for="Product.QrData" class="text-danger"></span>
-                    </div>
 
-                    <div class="alert alert-info" style="font-size: 1.1rem; padding: 18px 24px;">
-                        <i class="fas fa-info-circle"></i> A unique QR code will be automatically generated. The QR code will be larger for better scanning and will include the product image.
-                    </div>
-
-                    <div class="d-flex justify-content-between mt-5">
-                        <a asp-page="/Admin/Products" class="btn btn-outline-secondary" style="font-size: 1.2rem; padding: 16px 28px;">
+                    <div style="display: flex; justify-content: space-between; margin-top: 2rem; gap: 1.5rem;">
+                        <a asp-page="/Admin/Products" class="btn btn-secondary" style="font-size: 1.25rem; padding: 1rem 2rem; flex: 1;">
                             <i class="fas fa-times"></i> Cancel
                         </a>
-                        <button type="submit" class="btn btn-primary" style="font-size: 1.3rem; padding: 16px 32px; font-weight: 600;">
+                        <button type="submit" class="btn btn-primary" style="font-size: 1.25rem; padding: 1rem 2rem; flex: 1;">
                             <i class="fas fa-save"></i> Create Product
                         </button>
                     </div>
                 </div>
 
-                <div class="image-preview-section">
-                    <div class="preview-card">
-                        <h5 class="mb-4" style="font-size: 1.5rem; font-weight: 700;"><i class="fas fa-image"></i> Product Image Preview</h5>
+                <div class="data-card" style="height: fit-content;">
+                    <div class="data-card-header">
+                        <div class="data-card-title" style="font-size: 1.5rem;">
+                            <i class="fas fa-image"></i> Product Image Preview
+                        </div>
+                    </div>
+                    <div class="data-card-body" style="text-align: center; padding: 2rem;">
                         <div id="imagePreview">
-                            <div class="preview-placeholder" style="font-size: 4rem;">
+                            <div style="font-size: 6rem; color: var(--text-secondary); margin-bottom: 1.5rem;">
                                 <i class="fas fa-image"></i>
                             </div>
-                            <p class="text-muted mb-0 mt-3" style="font-size: 1.1rem;">Enter image URL or select category to see preview</p>
+                            <p style="color: var(--text-secondary); font-size: 1.25rem;">Enter image URL or select category to see preview</p>
                         </div>
                     </div>
                 </div>
             </div>
-        </form>
+            </form>
+        </div>
     </div>
+</main>
 
 <script>
     const categoryImages = {
@@ -131,44 +275,74 @@ else
         'Other': 'https://images.unsplash.com/photo-1563013544-6ae67c8e4e5a?w=400&h=300&fit=crop'
     };
 
+
     function updateImagePreview() {
         const category = document.getElementById('categorySelect').value;
         const imageUrl = document.querySelector('input[name="Product.ImageUrl"]').value;
         const previewDiv = document.getElementById('imagePreview');
         
-        // If image URL is provided, use it
         if (imageUrl && imageUrl.trim() !== '') {
             previewDiv.innerHTML = `
-                <img src="${imageUrl}" alt="Product Image" class="preview-image" onerror="this.onerror=null; this.src='${categoryImages[category] || ''}';" />
-                <p class="text-muted mb-0 mt-3" style="font-size: 1.1rem;"><strong>Custom Image</strong> - From URL</p>
+                <img src="${imageUrl}" alt="Product Image" style="max-width: 100%; border-radius: 12px; border: 2px solid #e2e8f0; padding: 0.5rem; background: white; box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);" onerror="this.onerror=null; this.src='${categoryImages[category] || ''}';" />
+                <p style="color: #718096; margin-top: 1.5rem; font-size: 1.25rem;"><strong>Custom Image</strong> - From URL</p>
             `;
         } else if (category && categoryImages[category]) {
             previewDiv.innerHTML = `
-                <img src="${categoryImages[category]}" alt="${category}" class="preview-image" />
-                <p class="text-muted mb-0 mt-3" style="font-size: 1.1rem;"><strong>${category}</strong> - Default category image</p>
+                <img src="${categoryImages[category]}" alt="${category}" style="max-width: 100%; border-radius: 12px; border: 2px solid #e2e8f0; padding: 0.5rem; background: white; box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);" />
+                <p style="color: #718096; margin-top: 1.5rem; font-size: 1.25rem;"><strong>${category}</strong> - Default category image</p>
             `;
         } else {
             previewDiv.innerHTML = `
-                <div class="preview-placeholder" style="font-size: 4rem;">
+                <div style="font-size: 6rem; color: #cbd5e0; margin-bottom: 1.5rem;">
                     <i class="fas fa-image"></i>
                 </div>
-                <p class="text-muted mb-0 mt-3" style="font-size: 1.1rem;">Enter image URL or select category</p>
+                <p style="color: #718096; font-size: 1.25rem;">Enter image URL or select category</p>
             `;
         }
     }
     
-    // Update preview when image URL changes
     document.addEventListener('DOMContentLoaded', function() {
         const imageUrlInput = document.querySelector('input[name="Product.ImageUrl"]');
         if (imageUrlInput) {
             imageUrlInput.addEventListener('input', updateImagePreview);
         }
     });
+
+    function toggleDarkMode() {
+        const body = document.body;
+        const darkModeToggle = document.getElementById('darkModeToggle');
+        const icon = darkModeToggle.querySelector('i');
+
+        body.classList.toggle('dark-mode');
+
+        if (body.classList.contains('dark-mode')) {
+            icon.classList.remove('fa-moon');
+            icon.classList.add('fa-sun');
+            darkModeToggle.classList.add('active');
+            localStorage.setItem('darkMode', 'enabled');
+        } else {
+            icon.classList.remove('fa-sun');
+            icon.classList.add('fa-moon');
+            darkModeToggle.classList.remove('active');
+            localStorage.setItem('darkMode', 'disabled');
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+        const darkModeToggle = document.getElementById('darkModeToggle');
+        if (darkModeToggle) {
+            const icon = darkModeToggle.querySelector('i');
+            if (localStorage.getItem('darkMode') === 'enabled') {
+                document.body.classList.add('dark-mode');
+                icon.classList.remove('fa-moon');
+                icon.classList.add('fa-sun');
+                darkModeToggle.classList.add('active');
+            }
+        }
+    });
 </script>
 
-@await Html.PartialAsync("_AdminSidebarEnd")
-
-@section Scripts {
-    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
-}
+@await Html.PartialAsync("_ValidationScriptsPartial")
+</body>
+</html>
 

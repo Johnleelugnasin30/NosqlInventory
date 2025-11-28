@@ -54,23 +54,26 @@ public class LoginModel : PageModel
             return new JsonResult(new { success = false, message = "Email and password are required." });
         }
 
-        // Don't send OTP for admin/editor login
+        // Don't send OTP for admin/editor/useradmin login
         var checkUser = await _userService.GetByEmailAsync(request.Email.Trim());
         if (checkUser != null && 
             (string.Equals(checkUser.Role, "admin", StringComparison.OrdinalIgnoreCase) ||
-             string.Equals(checkUser.Role, "editor", StringComparison.OrdinalIgnoreCase)))
+             string.Equals(checkUser.Role, "editor", StringComparison.OrdinalIgnoreCase) ||
+             string.Equals(checkUser.Role, "useradmin", StringComparison.OrdinalIgnoreCase)))
         {
             if (BCrypt.Net.BCrypt.Verify(request.Password, checkUser.PasswordHash))
             {
-                return new JsonResult(new { success = false, message = "Admin/Editor login detected. Please use admin key modal." });
+                return new JsonResult(new { success = false, message = "Admin/Editor/UserAdmin login detected. Please use admin key modal." });
             }
         }
         
-        // Also check for default admin login
-        if (string.Equals(request.Email.Trim(), "admin", StringComparison.OrdinalIgnoreCase) 
-            && request.Password == "admin123")
+        // Also check for default admin/useradmin login
+        if ((string.Equals(request.Email.Trim(), "admin", StringComparison.OrdinalIgnoreCase) 
+            && request.Password == "admin123") ||
+            (string.Equals(request.Email.Trim(), UserAdminEmail, StringComparison.OrdinalIgnoreCase) 
+            && request.Password == UserAdminPassword))
         {
-            return new JsonResult(new { success = false, message = "Admin login detected. Please use admin key modal." });
+            return new JsonResult(new { success = false, message = "Admin/UserAdmin login detected. Please use admin key modal." });
         }
 
         // Validate email format for regular users
@@ -93,18 +96,18 @@ public class LoginModel : PageModel
         // Generate and send OTP
         try
         {
-            // Check if user has valid remembered OTP (30 days)
+            // Check if user has valid remembered OTP (3 days)
             bool hasValidRememberedOtp = await _otpService.HasValidRememberedOtpAsync(user.Email);
             if (hasValidRememberedOtp)
             {
-                // User has valid remembered OTP, skip OTP requirement
-                return new JsonResult(new { success = true, message = "You have a saved login. Proceeding to dashboard...", skipOtp = true });
+                // User has valid "remember me" status (3 days) - no need to send OTP
+                return new JsonResult(new { success = true, skipOtp = true, message = "You are remembered. You can login without OTP." });
             }
 
             // No valid remembered OTP, generate new OTP with default 5-minute expiration
-            // Will be extended to 30 days if "Remember me" checkbox is checked during verification
-            string otp = await _otpService.GenerateAndStoreAsync(user.Email, rememberFor30Days: false);
-            await _emailService.SendOtpAsync(user.Email, otp);
+            // Will be extended to 3 days if "Remember me" checkbox is checked during verification
+            string newOtp = await _otpService.GenerateAndStoreAsync(user.Email, rememberFor3Days: false);
+            await _emailService.SendOtpAsync(user.Email, newOtp);
             return new JsonResult(new { success = true, message = "Verification code sent to your email." });
         }
         catch (Exception ex)
@@ -125,13 +128,14 @@ public class LoginModel : PageModel
             return Page();
         }
 
-        // Check for admin or editor login - check if user exists and has admin/editor role
+        // Check for admin, editor, or useradmin login - check if user exists and has admin/editor/useradmin role
         var potentialAdminUser = await _userService.GetByEmailAsync(Input.Email.Trim());
         bool isAdminOrEditorLogin = false;
         
         if (potentialAdminUser != null && 
             (string.Equals(potentialAdminUser.Role, "admin", StringComparison.OrdinalIgnoreCase) ||
-             string.Equals(potentialAdminUser.Role, "editor", StringComparison.OrdinalIgnoreCase)))
+             string.Equals(potentialAdminUser.Role, "editor", StringComparison.OrdinalIgnoreCase) ||
+             string.Equals(potentialAdminUser.Role, "useradmin", StringComparison.OrdinalIgnoreCase)))
         {
             // Verify password
             if (BCrypt.Net.BCrypt.Verify(Input.Password, potentialAdminUser.PasswordHash))
@@ -140,9 +144,11 @@ public class LoginModel : PageModel
             }
         }
         
-        // Also check for default admin login (Email: admin, Password: admin123)
+        // Also check for default admin/useradmin login (Email: admin/useradmin, Password: admin123)
         bool isDefaultAdminLogin = string.Equals(Input.Email.Trim(), "admin", StringComparison.OrdinalIgnoreCase) 
             && Input.Password == "admin123";
+        bool isDefaultUserAdminLogin = string.Equals(Input.Email.Trim(), UserAdminEmail, StringComparison.OrdinalIgnoreCase) 
+            && Input.Password == UserAdminPassword;
         
         if (isDefaultAdminLogin)
         {
@@ -153,8 +159,30 @@ public class LoginModel : PageModel
                 isAdminOrEditorLogin = true;
             }
         }
+        
+        if (isDefaultUserAdminLogin)
+        {
+            potentialAdminUser = await _userService.GetByEmailAsync(UserAdminEmail);
+            if (potentialAdminUser != null)
+            {
+                isAdminOrEditorLogin = true;
+            }
+        }
 
-        if (isAdminOrEditorLogin && potentialAdminUser != null)
+        // Also check for useradmin login
+        bool isUserAdminLogin = false;
+        if (string.Equals(Input.Email.Trim(), UserAdminEmail, StringComparison.OrdinalIgnoreCase) 
+            && Input.Password == UserAdminPassword)
+        {
+            var userAdminUser = await _userService.GetByEmailAsync(UserAdminEmail);
+            if (userAdminUser != null)
+            {
+                isUserAdminLogin = true;
+                potentialAdminUser = userAdminUser;
+            }
+        }
+
+        if ((isAdminOrEditorLogin || isUserAdminLogin) && potentialAdminUser != null)
         {
             // If admin key not provided, return to show modal
             if (string.IsNullOrEmpty(Input.AdminKey))
@@ -163,7 +191,7 @@ public class LoginModel : PageModel
                 return Page();
             }
 
-            // Admin/Editor login flow - verify admin key
+            // Admin/Editor/UserAdmin login flow - verify admin key
             string? adminKeyHash = _configuration["Admin:KeyHash"];
             if (string.IsNullOrEmpty(adminKeyHash) ||
                 !BCrypt.Net.BCrypt.Verify(Input.AdminKey, adminKeyHash))
@@ -196,7 +224,11 @@ public class LoginModel : PageModel
             _logger.LogInformation("{Role} {Email} signed in.", potentialAdminUser.Role, potentialAdminUser.Email);
 
             // Redirect based on role
-            if (string.Equals(potentialAdminUser.Role, "editor", StringComparison.OrdinalIgnoreCase))
+            if (string.Equals(potentialAdminUser.Role, "useradmin", StringComparison.OrdinalIgnoreCase))
+            {
+                return RedirectToPage("/User/Dashboard");
+            }
+            else if (string.Equals(potentialAdminUser.Role, "editor", StringComparison.OrdinalIgnoreCase))
             {
                 return RedirectToPage("/Editor/Dashboard");
             }
@@ -224,21 +256,27 @@ public class LoginModel : PageModel
             return Page();
         }
 
-        // Check if OTP is required
-        if (string.IsNullOrEmpty(Input.Otp))
+        // Check if user has valid "remember me" status (3 days) - skip OTP if valid
+        bool hasValidRememberedOtp = await _otpService.HasValidRememberedOtpAsync(user.Email);
+        
+        if (!hasValidRememberedOtp)
         {
-            // Check if user has a valid remembered OTP (30 days)
-            bool hasValidRememberedOtp = await _otpService.HasValidRememberedOtpAsync(user.Email);
-            if (!hasValidRememberedOtp)
+            // OTP is required if user doesn't have valid "remember me" status
+            // Allow "SKIP_OTP" only if it's a remembered user (shouldn't happen, but handle gracefully)
+            if (string.IsNullOrEmpty(Input.Otp) || (Input.Otp != "SKIP_OTP" && string.IsNullOrWhiteSpace(Input.Otp)))
             {
                 // OTP required - return to show modal
                 ErrorMessage = "OTP_REQUIRED";
                 return Page();
             }
-            // If has valid remembered OTP, proceed with login (skip OTP)
-        }
-        else
-        {
+
+            // If OTP is "SKIP_OTP", this shouldn't happen for non-remembered users, but handle it
+            if (Input.Otp == "SKIP_OTP")
+            {
+                ErrorMessage = "OTP_REQUIRED";
+                return Page();
+            }
+
             // Validate OTP
             bool isValidOtp = await _otpService.ValidateAsync(user.Email, Input.Otp);
             if (!isValidOtp)
@@ -247,11 +285,11 @@ public class LoginModel : PageModel
                 return Page();
             }
 
-            // If "Remember me" is checked, extend OTP expiration to 30 days
+            // If "Remember me" is checked, store OTP with 3-day expiration (no need to send OTP for 3 days)
             if (Input.RememberOtp)
             {
-                // Regenerate and store OTP with 30-day expiration
-                await _otpService.GenerateAndStoreAsync(user.Email, rememberFor30Days: true);
+                // Store a dummy OTP with 3-day expiration to mark "remember me" status
+                await _otpService.GenerateAndStoreAsync(user.Email, rememberFor3Days: true);
             }
             else
             {
@@ -259,6 +297,7 @@ public class LoginModel : PageModel
                 await _otpService.ClearAsync(user.Email);
             }
         }
+        // If hasValidRememberedOtp is true, skip OTP validation entirely (user is remembered for 3 days)
 
             var userClaims = new List<Claim>
             {
@@ -291,8 +330,8 @@ public class LoginModel : PageModel
                 return RedirectToPage("/Admin/Dashboard");
             }
 
-            // For regular users, redirect to products page (modal will show if nickname not set)
-            return RedirectToPage("/User/Products");
+            // For regular users, redirect to dashboard
+            return RedirectToPage("/User/Dashboard");
     }
 
     public class InputModel
@@ -315,6 +354,9 @@ public class LoginModel : PageModel
         public string Email { get; set; } = string.Empty;
         public string Password { get; set; } = string.Empty;
     }
+
+    private const string UserAdminEmail = "useradmin";
+    private const string UserAdminPassword = "admin123";
 }
 
 

@@ -1,0 +1,432 @@
+/* ============================================
+   MY BORROWS PAGE STYLES
+   ============================================ */
+
+.main-content {
+    padding: 2.5rem 3rem;
+    min-height: calc(100vh - 90px);
+}
+
+.breadcrumb {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    margin-bottom: 2.5rem;
+    font-size: 1.15rem;
+    color: #4a5568;
+}
+
+.breadcrumb a {
+    color: #667eea;
+    text-decoration: none;
+    transition: all 0.3s ease;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-weight: 600;
+}
+
+.breadcrumb a:hover {
+    color: #764ba2;
+}
+
+.data-card {
+    background: white;
+    border-radius: 24px;
+    overflow: hidden;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.08);
+    margin-bottom: 2.5rem;
+}
+
+.data-card-header {
+    padding: 1.75rem 2.5rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+}
+
+.data-card-title {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    color: white;
+    font-size: 1.65rem;
+    font-weight: 700;
+}
+
+.data-card-body {
+    padding: 2.5rem;
+}
+
+.borrow-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(800px, 1fr));
+    gap: 1.25rem;
+}
+
+@media (max-width: 1200px) {
+    .borrow-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+.borrow-card {
+    background: linear-gradient(135deg, #f8fafc 0%, #edf2f7 100%);
+    border-radius: 12px;
+    padding: 1.25rem;
+    border: 2px solid #e2e8f0;
+    transition: all 0.3s ease;
+    display: flex;
+    flex-direction: row;
+    gap: 1rem;
+    align-items: stretch;
+    min-width: 0;
+    position: relative;
+}
+
+body.dark-mode .borrow-card {
+    background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+    border-color: #475569;
+}
+
+.borrow-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 15px 40px rgba(0,0,0,0.15);
+}
+
+.borrow-card-header {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    min-width: 180px;
+    flex: 0 0 180px;
+    justify-content: flex-start;
+}
+
+.borrow-product-name {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: #4a5568;
+    margin-bottom: 0.25rem;
+    line-height: 1.3;
+}
+
+body.dark-mode .borrow-product-name {
+    color: #f1f5f9;
+}
+
+.borrow-info {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.5rem;
+    flex: 1 1 auto;
+    margin-bottom: 0;
+    min-width: 0;
+    align-content: start;
+}
+
+.borrow-info-item {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    padding: 0.5rem 0.75rem;
+    background: rgba(255,255,255,0.5);
+    border-radius: 8px;
+}
+
+body.dark-mode .borrow-info-item {
+    background: rgba(255,255,255,0.05);
+}
+
+.borrow-info-label {
+    font-weight: 600;
+    color: #718096;
+    font-size: 0.85rem;
+}
+
+body.dark-mode .borrow-info-label {
+    color: #cbd5e1;
+}
+
+.borrow-info-value {
+    font-weight: 700;
+    color: #4a5568;
+    font-size: 0.95rem;
+}
+
+body.dark-mode .borrow-info-value {
+    color: #f1f5f9;
+}
+
+.qr-section {
+    text-align: center;
+    padding: 0.75rem;
+    background: rgba(255,255,255,0.7);
+    border-radius: 10px;
+    margin-top: 0;
+    flex: 0 0 160px;
+    min-width: 160px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+}
+
+body.dark-mode .qr-section {
+    background: rgba(255,255,255,0.05);
+}
+
+.qr-code-image {
+    max-width: 120px;
+    width: 100%;
+    border: 2px solid #667eea;
+    border-radius: 8px;
+    padding: 0.5rem;
+    background: white;
+    margin: 0.5rem auto;
+    box-shadow: 0 5px 15px rgba(102, 126, 234, 0.2);
+}
+
+.return-button-section {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: none;
+    flex: 0 0 140px;
+    min-width: 140px;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding-top: 0.5rem;
+}
+
+body.dark-mode .return-button-section {
+    border-top-color: #475569;
+}
+
+.btn-return {
+    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+    color: white;
+    box-shadow: 0 8px 25px rgba(16, 185, 129, 0.4);
+}
+
+.btn-return:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 12px 35px rgba(16, 185, 129, 0.55);
+    background: linear-gradient(135deg, #059669 0%, #047857 100%);
+}
+
+.badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0.65rem 1.25rem;
+    border-radius: 50px;
+    font-size: 1rem;
+    font-weight: 700;
+}
+
+.badge-warning {
+    background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+    color: white;
+}
+
+.badge-success {
+    background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+    color: white;
+}
+
+.badge-danger {
+    background: linear-gradient(135deg, #eb3349 0%, #f45c43 100%);
+    color: white;
+}
+
+.badge-info {
+    background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+    color: white;
+}
+
+.empty-state {
+    text-align: center;
+    padding: 5rem 2.5rem;
+}
+
+.empty-state-icon {
+    width: 120px;
+    height: 120px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 2.5rem;
+    color: white;
+    font-size: 3rem;
+}
+
+.empty-state-title {
+    font-size: 2rem;
+    font-weight: 800;
+    color: #4a5568;
+    margin-bottom: 1rem;
+}
+
+body.dark-mode .empty-state-title {
+    color: #f1f5f9;
+}
+
+.empty-state-text {
+    color: #718096;
+    font-size: 1.25rem;
+}
+
+body.dark-mode .empty-state-text {
+    color: #cbd5e1;
+}
+
+/* Return Modal Styles - Desktop View Like OTP Modal */
+.return-modal {
+    display: none;
+    position: fixed;
+    z-index: 10000;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.7);
+    backdrop-filter: blur(5px);
+    animation: fadeIn 0.3s ease;
+}
+
+.return-modal.show {
+    display: block;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+.return-modal-content {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: white;
+    padding: 2.5rem;
+    border-radius: 20px;
+    width: 90%;
+    max-width: 500px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+    animation: modalSlide 0.3s ease;
+    overflow: hidden;
+}
+
+@keyframes modalSlide {
+    from {
+        opacity: 0;
+        transform: translate(-50%, -48%);
+    }
+    to {
+        opacity: 1;
+        transform: translate(-50%, -50%);
+    }
+}
+
+body.dark-mode .return-modal-content {
+    background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+    color: #e2e8f0;
+}
+
+.return-modal-header {
+    padding: 2rem 2.5rem;
+    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+    color: white;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.return-modal-header h3 {
+    margin: 0;
+    font-size: 1.65rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.return-modal-close {
+    position: absolute;
+    top: 1.5rem;
+    right: 1.5rem;
+    width: 35px;
+    height: 35px;
+    background: rgba(0, 0, 0, 0.05);
+    border: none;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 1.5rem;
+    color: #718096;
+    transition: all 0.3s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1;
+}
+
+.return-modal-close:hover {
+    background: rgba(0, 0, 0, 0.1);
+    transform: rotate(90deg);
+}
+
+.return-modal-body {
+    padding: 2.5rem;
+}
+
+.return-modal-body p {
+    margin-bottom: 1rem;
+    font-size: 1.15rem;
+    line-height: 1.6;
+}
+
+.return-instructions {
+    background: rgba(16, 185, 129, 0.1);
+    border-left: 4px solid #10b981;
+    padding: 1.5rem;
+    border-radius: 12px;
+    margin-top: 1.5rem;
+}
+
+body.dark-mode .return-instructions {
+    background: rgba(16, 185, 129, 0.15);
+    border-left-color: #10b981;
+}
+
+.return-instructions p {
+    margin-bottom: 0.75rem;
+}
+
+.return-instructions p:last-child {
+    margin-bottom: 0;
+}
+
+.return-instructions i {
+    color: #10b981;
+    margin-right: 0.5rem;
+}
+
+.return-modal-footer {
+    padding: 1.5rem 2.5rem;
+    background: linear-gradient(135deg, #f8fafc 0%, #edf2f7 100%);
+    border-top: 2px solid #e2e8f0;
+    display: flex;
+    justify-content: flex-end;
+    gap: 1rem;
+}
+
+body.dark-mode .return-modal-footer {
+    background: rgba(30, 41, 59, 0.5);
+    border-top-color: #475569;
+}
+
+

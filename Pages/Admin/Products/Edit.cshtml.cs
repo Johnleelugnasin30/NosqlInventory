@@ -19,6 +19,8 @@ public class EditModel : PageModel
     [BindProperty]
     public Product Product { get; set; } = new();
 
+    public IReadOnlyList<string> Categories { get; set; } = Array.Empty<string>();
+
     public async Task<IActionResult> OnGetAsync(string? id)
     {
         if (string.IsNullOrEmpty(id))
@@ -34,11 +36,12 @@ public class EditModel : PageModel
         }
 
         Product = product;
+        Categories = await _productService.GetAllCategoriesAsync();
         
         // Set default QR data if empty
         if (string.IsNullOrEmpty(Product.QrData))
         {
-            Product.QrData = $"/User/ProductDetail/{Product.Id}";
+            Product.QrData = $"/QR/ProductDetail/{Product.Id}";
         }
         
         return Page();
@@ -55,9 +58,15 @@ public class EditModel : PageModel
         {
             string userEmail = User.Identity?.Name ?? "admin@example.com";
             
-            // Image URL will be automatically set based on category in ProductService
+            // Ensure QR data is set correctly if empty
+            if (string.IsNullOrWhiteSpace(Product.QrData))
+            {
+                Product.QrData = $"/QR/ProductDetail/{Product.Id}";
+            }
+            
+            // Image URL and QR code will be automatically updated based on category in ProductService
             await _productService.UpdateAsync(Product, userEmail);
-            TempData["Message"] = "Product updated successfully! QR code regenerated with updated information.";
+            TempData["Message"] = "Product updated successfully! QR code has been regenerated with the latest information including category image.";
             return RedirectToPage("/Admin/Products");
         }
         catch (Exception ex)

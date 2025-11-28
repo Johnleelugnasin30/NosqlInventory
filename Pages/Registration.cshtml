@@ -64,7 +64,7 @@
                     <div class="input-wrapper">
                         <i class="fas fa-lock"></i>
                         <input asp-for="Input.Password" type="password" id="password" placeholder="Enter your password" autocomplete="new-password" />
-                        <button type="button" class="password-toggle" onclick="togglePassword('password', this)">
+                        <button type="button" class="password-toggle" onclick="togglePassword('password', this)" title="Show/Hide Password">
                             <i class="fas fa-eye"></i>
                         </button>
                     </div>
@@ -94,7 +94,7 @@
                         <input asp-for="Input.Nickname" type="text" placeholder="Enter your nickname" autocomplete="off" />
                     </div>
                     <span asp-validation-for="Input.Nickname" class="validation-message"></span>
-                    <small style="display: block; margin-top: 0.5rem; color: rgba(255, 255, 255, 0.7); font-size: 1rem;">
+                    <small class="form-hint">
                         <i class="fas fa-info-circle"></i> This will be displayed in your welcome message
                     </small>
                 </div>

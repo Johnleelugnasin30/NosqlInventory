@@ -1,0 +1,601 @@
+@page
+@model NoSQlICTinventory.Pages.Admin.StatisticsModel
+@{
+    ViewData["Title"] = "Statistics";
+    Layout = null;
+    var userRole = User.FindFirst("role")?.Value ?? "";
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Statistics - CWTP Asset Inventory System</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="~/css/coreui-theme.css" asp-append-version="true" />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="~/js/header-functions.js" asp-append-version="true"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #e4e8ec 100%);
+            min-height: 100vh;
+            font-size: 18px;
+            color: #4a5568;
+        }
+
+        body.dark-mode {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: #e2e8f0;
+        }
+
+        .main-content {
+            padding: 2.5rem 3rem;
+            min-height: calc(100vh - 90px);
+        }
+
+        .breadcrumb {
+            display: flex;
+            align-items: center;
+            gap: 0.85rem;
+            margin-bottom: 2.5rem;
+            font-size: 1.15rem;
+        }
+
+        .breadcrumb a {
+            color: #667eea;
+            text-decoration: none;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-weight: 600;
+        }
+
+        /* KPI Cards */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2.5rem;
+        }
+
+        .kpi-card {
+            background: white;
+            border-radius: 20px;
+            padding: 2rem;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.08);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        body.dark-mode .kpi-card {
+            background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+        }
+
+        .kpi-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 5px;
+        }
+
+        .kpi-card:nth-child(1)::before {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        .kpi-card:nth-child(2)::before {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+
+        .kpi-card:nth-child(3)::before {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        }
+
+        .kpi-card:nth-child(4)::before {
+            background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+        }
+
+        .kpi-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 35px rgba(0,0,0,0.15);
+        }
+
+        .kpi-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .kpi-icon {
+            width: 60px;
+            height: 60px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.75rem;
+            color: white;
+        }
+
+        .kpi-card:nth-child(1) .kpi-icon {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        .kpi-card:nth-child(2) .kpi-icon {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+
+        .kpi-card:nth-child(3) .kpi-icon {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        }
+
+        .kpi-card:nth-child(4) .kpi-icon {
+            background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+        }
+
+        .kpi-value {
+            font-size: 2.5rem;
+            font-weight: 800;
+            color: #2d3748;
+            margin-bottom: 0.5rem;
+        }
+
+        body.dark-mode .kpi-value {
+            color: #e2e8f0;
+        }
+
+        .kpi-label {
+            font-size: 1rem;
+            color: #718096;
+            font-weight: 600;
+        }
+
+        body.dark-mode .kpi-label {
+            color: #cbd5e0;
+        }
+
+        /* Chart Cards */
+        .charts-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        @@media (max-width: 1200px) {
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .data-card {
+            background: white;
+            border-radius: 24px;
+            overflow: hidden;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.08);
+            margin-bottom: 2.5rem;
+        }
+
+        body.dark-mode .data-card {
+            background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+        }
+
+        .data-card-header {
+            padding: 1.75rem 2.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        .data-card-title {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            color: white;
+            font-size: 1.5rem;
+            font-weight: 700;
+        }
+
+        .data-card-body {
+            padding: 2.5rem;
+        }
+
+        .filter-controls {
+            display: flex;
+            gap: 0.75rem;
+            margin-bottom: 2rem;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .filter-btn {
+            padding: 0.6rem 1.25rem;
+            border: 2px solid #e2e8f0;
+            background: white;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.9rem;
+            transition: all 0.3s ease;
+            color: #4a5568;
+            text-decoration: none;
+            display: inline-block;
+        }
+
+        body.dark-mode .filter-btn {
+            background: #1e293b;
+            border-color: #475569;
+            color: #e2e8f0;
+        }
+
+        .filter-btn:hover {
+            border-color: #667eea;
+            color: #667eea;
+            transform: translateY(-2px);
+        }
+
+        .filter-btn.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-color: transparent;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 280px;
+            margin-top: 1rem;
+        }
+
+        .donut-chart-container {
+            position: relative;
+            height: 280px;
+            width: 100%;
+            margin-top: 1rem;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 5rem 2.5rem;
+        }
+
+        .empty-state-icon {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 2.5rem;
+            color: white;
+            font-size: 3rem;
+        }
+    </style>
+</head>
+<body>
+    @if (userRole == "editor")
+    {
+        @await Html.PartialAsync("_EditorSidebar")
+    }
+    else
+    {
+        @await Html.PartialAsync("_AdminSidebar")
+    }
+
+    <main class="main-content">
+        <div class="breadcrumb">
+            <a href="/Admin/Dashboard"><i class="fas fa-home"></i> Home</a>
+            <span class="breadcrumb-separator">/</span>
+            <span>Statistics</span>
+        </div>
+
+        <!-- KPI Cards -->
+        <div class="kpi-grid">
+            <div class="kpi-card">
+                <div class="kpi-header">
+                    <div>
+                        <div class="kpi-value">@Model.TotalProducts</div>
+                        <div class="kpi-label">Total Products</div>
+                    </div>
+                    <div class="kpi-icon">
+                        <i class="fas fa-boxes"></i>
+                    </div>
+                </div>
+            </div>
+
+            <div class="kpi-card">
+                <div class="kpi-header">
+                    <div>
+                        <div class="kpi-value">@Model.TotalBorrows</div>
+                        <div class="kpi-label">Total Borrows</div>
+                    </div>
+                    <div class="kpi-icon">
+                        <i class="fas fa-hand-holding"></i>
+                    </div>
+                </div>
+            </div>
+
+            <div class="kpi-card">
+                <div class="kpi-header">
+                    <div>
+                        <div class="kpi-value">@Model.ActiveBorrows</div>
+                        <div class="kpi-label">Active Borrows</div>
+                    </div>
+                    <div class="kpi-icon">
+                        <i class="fas fa-check-circle"></i>
+                    </div>
+                </div>
+            </div>
+
+            <div class="kpi-card">
+                <div class="kpi-header">
+                    <div>
+                        <div class="kpi-value">@Model.PendingRequests</div>
+                        <div class="kpi-label">Pending Requests</div>
+                    </div>
+                    <div class="kpi-icon">
+                        <i class="fas fa-clock"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Charts Grid - Essential Stats Only -->
+        <div class="charts-grid">
+            <!-- Bar Chart - Most Borrowed Products -->
+            <div class="data-card">
+                <div class="data-card-header">
+                    <div class="data-card-title">
+                        <i class="fas fa-chart-bar"></i> Most Borrowed Products
+                    </div>
+                </div>
+                <div class="data-card-body">
+                    <div class="filter-controls">
+                        <a href="?Days=7" class="filter-btn @(Model.SelectedDays == 7 ? "active" : "")">7 Days</a>
+                        <a href="?Days=30" class="filter-btn @(Model.SelectedDays == 30 ? "active" : "")">30 Days</a>
+                        <a href="?Days=90" class="filter-btn @(Model.SelectedDays == 90 ? "active" : "")">90 Days</a>
+                    </div>
+
+                    @if (Model.ProductBorrowCounts.Any())
+                    {
+                        <div class="chart-container">
+                            <canvas id="borrowChart"></canvas>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="empty-state" style="padding: 3rem;">
+                            <div class="empty-state-icon" style="width: 80px; height: 80px; font-size: 2rem;"><i class="fas fa-chart-line"></i></div>
+                            <h2 style="font-size: 1.25rem;">No Data Available</h2>
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <!-- Donut Chart - Product Status Breakdown -->
+            <div class="data-card">
+                <div class="data-card-header">
+                    <div class="data-card-title">
+                        <i class="fas fa-chart-pie"></i> Product Status Breakdown
+                    </div>
+                </div>
+                <div class="data-card-body">
+                    @if (Model.StatusBreakdown.Any())
+                    {
+                        <div class="donut-chart-container">
+                            <canvas id="statusChart"></canvas>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="empty-state" style="padding: 3rem;">
+                            <div class="empty-state-icon" style="width: 80px; height: 80px; font-size: 2rem;"><i class="fas fa-chart-pie"></i></div>
+                            <h2 style="font-size: 1.25rem;">No Data Available</h2>
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <!-- User System Usage Time -->
+            <div class="data-card">
+                <div class="data-card-header">
+                    <div class="data-card-title">
+                        <i class="fas fa-user-clock"></i> User System Usage Time
+                    </div>
+                </div>
+                <div class="data-card-body">
+                    @if (Model.UserUsageTimes.Any())
+                    {
+                        <div class="filter-controls">
+                            <span style="color: #718096; font-size: 0.9rem;">Showing usage for the past @Model.SelectedDays days</span>
+                        </div>
+                        <div style="max-height: 400px; overflow-y: auto;">
+                            <table style="width: 100%; border-collapse: collapse;">
+                                <thead>
+                                    <tr style="border-bottom: 2px solid #e2e8f0;">
+                                        <th style="padding: 1rem; text-align: left; font-weight: 700; color: #4a5568;">User</th>
+                                        <th style="padding: 1rem; text-align: right; font-weight: 700; color: #4a5568;">Usage Time</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var userUsage in Model.UserUsageTimes.OrderByDescending(u => u.Value))
+                                    {
+                                        var hours = (int)userUsage.Value.TotalHours;
+                                        var minutes = userUsage.Value.Minutes;
+                                        var displayTime = $"{hours}h {minutes}m";
+                                        <tr style="border-bottom: 1px solid #e2e8f0;">
+                                            <td style="padding: 1rem; color: #4a5568;">@userUsage.Key</td>
+                                            <td style="padding: 1rem; text-align: right; color: #4a5568; font-weight: 600;">@displayTime</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="empty-state" style="padding: 3rem;">
+                            <div class="empty-state-icon" style="width: 80px; height: 80px; font-size: 2rem;"><i class="fas fa-user-clock"></i></div>
+                            <h2 style="font-size: 1.25rem;">No Usage Data Available</h2>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        @if (Model.ProductBorrowCounts.Any())
+        {
+            <text>
+            const ctx = document.getElementById('borrowChart').getContext('2d');
+            const chartData = {
+                labels: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.ProductBorrowCounts.Keys)),
+                datasets: [{
+                    label: 'Number of Times Borrowed',
+                    data: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.ProductBorrowCounts.Values)),
+                    backgroundColor: 'rgba(102, 126, 234, 0.8)',
+                    borderColor: 'rgba(102, 126, 234, 1)',
+                    borderWidth: 2,
+                    borderRadius: 8
+                }]
+            };
+
+            new Chart(ctx, {
+                type: 'bar',
+                data: chartData,
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                            padding: 12,
+                            titleFont: {
+                                family: 'Inter',
+                                size: 14,
+                                weight: '600'
+                            },
+                            bodyFont: {
+                                family: 'Inter',
+                                size: 13
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                stepSize: 1,
+                                font: {
+                                    family: 'Inter',
+                                    size: 12
+                                }
+                            },
+                            grid: {
+                                color: 'rgba(0, 0, 0, 0.05)'
+                            }
+                        },
+                        x: {
+                            ticks: {
+                                font: {
+                                    family: 'Inter',
+                                    size: 12
+                                },
+                                maxRotation: 45,
+                                minRotation: 45
+                            },
+                            grid: {
+                                display: false
+                            }
+                        }
+                    }
+                }
+            });
+            </text>
+        }
+
+        @if (Model.StatusBreakdown.Any())
+        {
+            <text>
+            const statusCtx = document.getElementById('statusChart').getContext('2d');
+            const statusColorMap = {
+                'available': 'rgba(16, 185, 129, 0.8)',
+                'borrowed': 'rgba(239, 68, 68, 0.8)',
+                'broken': 'rgba(107, 114, 128, 0.8)'
+            };
+            
+            const statusLabels = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.StatusBreakdown.Keys));
+            const statusValues = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.StatusBreakdown.Values));
+            const statusColors = statusLabels.map(function(key) {
+                return statusColorMap[key] || 'rgba(102, 126, 234, 0.8)';
+            });
+            
+            const statusData = {
+                labels: statusLabels,
+                datasets: [{
+                    data: statusValues,
+                    backgroundColor: statusColors,
+                    borderWidth: 3,
+                    borderColor: '#fff'
+                }]
+            };
+
+            new Chart(statusCtx, {
+                type: 'doughnut',
+                data: statusData,
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'right',
+                            labels: {
+                                font: {
+                                    family: 'Inter',
+                                    size: 12
+                                },
+                                padding: 15
+                            }
+                        },
+                        tooltip: {
+                            backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                            padding: 12,
+                            titleFont: {
+                                family: 'Inter',
+                                size: 14,
+                                weight: '600'
+                            },
+                            bodyFont: {
+                                family: 'Inter',
+                                size: 13
+                            }
+                        }
+                    }
+                }
+            });
+            </text>
+        }
+
+    </script>
+</body>
+</html>

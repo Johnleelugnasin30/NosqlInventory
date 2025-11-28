@@ -86,4 +86,13 @@ ScaffoldingReadMe.txt
 .idea/
 *.sln.iml
 
+firebase-service-account.example.json
+firebase-service-account.json
+
+# Ignore all JSON secrets except appsettings files
+*.json
+!appsettings.json
+!appsettings.Development.json
+
+
 

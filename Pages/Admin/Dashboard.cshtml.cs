@@ -8,7 +8,7 @@ using NoSQlICTinventory.Services;
 
 namespace NoSQlICTinventory.Pages.Admin;
 
-[Authorize(Policy = "AdminOnly")]
+[Authorize(Policy = "AdminOrEditor")]
 public class DashboardModel : PageModel
 {
     private readonly ProductService _productService;
@@ -16,17 +16,15 @@ public class DashboardModel : PageModel
     private readonly LoginHistoryService _loginHistoryService;
     private readonly EmailService _emailService;
     private readonly BorrowingService _borrowingService;
-    private readonly AdminMessageService _adminMessageService;
     private readonly OtpService _otpService;
 
-    public DashboardModel(ProductService productService, UserService userService, LoginHistoryService loginHistoryService, EmailService emailService, BorrowingService borrowingService, AdminMessageService adminMessageService, OtpService otpService)
+    public DashboardModel(ProductService productService, UserService userService, LoginHistoryService loginHistoryService, EmailService emailService, BorrowingService borrowingService, OtpService otpService)
     {
         _productService = productService;
         _userService = userService;
         _loginHistoryService = loginHistoryService;
         _emailService = emailService;
         _borrowingService = borrowingService;
-        _adminMessageService = adminMessageService;
         _otpService = otpService;
     }
 
@@ -34,7 +32,7 @@ public class DashboardModel : PageModel
     public IReadOnlyList<AppUser> Users { get; set; } = Array.Empty<AppUser>();
     public IReadOnlyList<LoginHistory> RecentLogins { get; set; } = Array.Empty<LoginHistory>();
     public IReadOnlyList<BorrowRequest> PendingBorrowRequests { get; set; } = Array.Empty<BorrowRequest>();
-    public IReadOnlyList<AdminMessage> UnreadMessages { get; set; } = Array.Empty<AdminMessage>();
+    public AppUser? CurrentUser { get; set; }
 
     public int PendingUsers => Users.Count(u => u.Status?.Equals("pending", StringComparison.OrdinalIgnoreCase) == true);
     public int ApprovedUsers => Users.Count(u => u.Status?.Equals("approved", StringComparison.OrdinalIgnoreCase) == true);
@@ -52,16 +50,25 @@ public class DashboardModel : PageModel
     [TempData]
     public string? ErrorMessage { get; set; }
 
+    [BindProperty]
+    public string? NotifySubject { get; set; }
+
+    [BindProperty]
+    public string? NotifyMessage { get; set; }
+
     public async Task OnGetAsync()
     {
         Products = await _productService.GetAllAsync();
         Users = await _userService.GetAllAsync();
         RecentLogins = await _loginHistoryService.GetAllAsync(50);
         PendingBorrowRequests = await _borrowingService.GetPendingAsync();
-        UnreadMessages = await _adminMessageService.GetUnreadAsync(10);
+        
+        var userEmail = User.Identity?.Name ?? "";
+        if (!string.IsNullOrEmpty(userEmail))
+        {
+            CurrentUser = await _userService.GetByEmailAsync(userEmail);
+        }
     }
-    
-    public int UnreadMessagesCount => UnreadMessages.Count;
 
     public int PendingBorrowRequestsCount => PendingBorrowRequests.Count;
 
@@ -281,5 +288,6 @@ public class DashboardModel : PageModel
 
         return RedirectToPage();
     }
+
 }
 

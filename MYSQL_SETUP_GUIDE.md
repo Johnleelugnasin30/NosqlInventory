@@ -155,3 +155,8 @@ Pagkatapos ng database setup:
 - Foreign keys ay naka-set up para sa data integrity
 - Indexes ay naka-set up para sa better performance
 
+
+
+
+
+

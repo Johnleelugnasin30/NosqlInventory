@@ -1,6 +1,8 @@
 using System.Net;
 using System.Net.Mail;
+using System.Net.Mime;
 using Microsoft.Extensions.Options;
+using Microsoft.AspNetCore.Hosting;
 using NoSQlICTinventory.Models;
 
 namespace NoSQlICTinventory.Services;
@@ -8,10 +10,12 @@ namespace NoSQlICTinventory.Services;
 public class EmailService
 {
     private readonly EmailSettings _settings;
+    private readonly IWebHostEnvironment? _environment;
 
-    public EmailService(IOptions<EmailSettings> options)
+    public EmailService(IOptions<EmailSettings> options, IWebHostEnvironment? environment = null)
     {
         _settings = options.Value;
+        _environment = environment;
     }
 
     public async Task SendOtpAsync(string recipient, string code)
@@ -192,7 +196,7 @@ public class EmailService
         }
     }
 
-    public async Task SendBorrowApprovalEmailAsync(string recipient, string productName, string? reason = null)
+    public async Task SendBorrowApprovalEmailAsync(string recipient, string productName, string? reason = null, DateTime? dueDate = null, string? qrCodeUrl = null, string? baseUrl = null)
     {
         try
         {
@@ -233,14 +237,27 @@ public class EmailService
                 <p style=""margin: 0 0 10px 0;""><strong>Approved Item:</strong></p>
                 <p style=""margin: 5px 0; font-size: 18px;"">📦 <strong>{productName}</strong></p>
                 {(string.IsNullOrEmpty(reason) ? "" : $"<p style=\"margin: 5px 0;\"><strong>Your Reason:</strong> {reason}</p>")}
+                {(dueDate.HasValue ? $"<p style=\"margin: 5px 0;\"><strong>Due Date:</strong> {dueDate.Value:yyyy-MM-dd HH:mm}</p>" : "")}
             </div>
+            
+                {(string.IsNullOrEmpty(qrCodeUrl) ? "" : $@"
+            <div class=""info-box"" style=""text-align: center; margin: 20px 0; padding: 20px; background-color: #f0f9ff; border-left: 4px solid #0284c7;"">
+                <p style=""margin: 0 0 15px 0; font-size: 18px;""><strong style=""color: #0284c7;"">📱 Your QR Code (Automatically Generated)</strong></p>
+                <p style=""margin: 5px 0 15px 0; color: #475569;"">Your QR code has been automatically generated and is ready for download. Please download and keep this QR code. You'll need it when returning the item.</p>
+                {(string.IsNullOrEmpty(baseUrl) ? $@"<img src=""{qrCodeUrl}"" alt=""QR Code"" style=""max-width: 300px; width: 100%; border: 3px solid #2D7A4F; border-radius: 8px; padding: 10px; background: white; margin: 10px 0; box-shadow: 0 4px 15px rgba(0,0,0,0.1);"" />" : $@"<img src=""{baseUrl.TrimEnd('/')}{qrCodeUrl}"" alt=""QR Code"" style=""max-width: 300px; width: 100%; border: 3px solid #2D7A4F; border-radius: 8px; padding: 10px; background: white; margin: 10px 0; box-shadow: 0 4px 15px rgba(0,0,0,0.1);"" />")}
+                <div style=""margin: 20px 0;"">
+                    <a href=""{(string.IsNullOrEmpty(baseUrl) ? qrCodeUrl : baseUrl.TrimEnd('/') + qrCodeUrl)}"" download=""QRCode_{productName.Replace(" ", "_").Replace("/", "_")}_{DateTime.Now:yyyyMMdd}.png"" style=""display: inline-block; background: linear-gradient(135deg, #2D7A4F 0%, #1e5a3a 100%); color: white; padding: 14px 28px; text-decoration: none; border-radius: 6px; font-weight: bold; font-size: 16px; box-shadow: 0 4px 15px rgba(45, 122, 79, 0.3); transition: all 0.3s ease;"">⬇️ Download QR Code Now</a>
+                </div>
+                <p style=""margin: 15px 0 0 0; font-size: 13px; color: #64748b;""><strong>Tip:</strong> You can also right-click the image above and select ""Save Image As"" to save it to your device. The QR code is also available in your ""My Borrows"" section in the system.</p>
+            </div>
+            ")}
             
             <p><strong>Next Steps:</strong></p>
             <ul style=""margin: 15px 0; padding-left: 25px;"">
                 <li>Please contact the administrator to arrange item pickup</li>
                 <li>Bring a valid ID for verification</li>
                 <li>Sign the borrowing agreement upon receiving the item</li>
-                <li>Return the item in good condition by the agreed date</li>
+                <li>Return the item in good condition by {(dueDate.HasValue ? dueDate.Value.ToString("yyyy-MM-dd HH:mm") : "the agreed date")}</li>
             </ul>
             
             <p>If you have any questions, please contact the system administrator.</p>
@@ -266,6 +283,41 @@ public class EmailService
                 IsBodyHtml = true
             };
             message.To.Add(recipient);
+
+            // Attach QR code if available
+            if (!string.IsNullOrEmpty(qrCodeUrl) && _environment != null)
+            {
+                try
+                {
+                    // Get the full path to the QR code file
+                    string qrCodePath;
+                    if (qrCodeUrl.StartsWith("/"))
+                    {
+                        // If it's a relative path, get the physical path from wwwroot
+                        qrCodePath = Path.Combine(_environment.WebRootPath, qrCodeUrl.TrimStart('/').Replace('/', Path.DirectorySeparatorChar));
+                    }
+                    else
+                    {
+                        qrCodePath = qrCodeUrl;
+                    }
+
+                    if (File.Exists(qrCodePath))
+                    {
+                        var attachment = new Attachment(qrCodePath, MediaTypeNames.Image.Png)
+                        {
+                            ContentId = "QRCode"
+                        };
+                        attachment.ContentDisposition.FileName = $"QRCode_{productName.Replace(" ", "_").Replace("/", "_")}.png";
+                        attachment.ContentDisposition.DispositionType = DispositionTypeNames.Attachment;
+                        message.Attachments.Add(attachment);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Failed to attach QR code to email: {ex.Message}");
+                    // Continue without attachment - not critical
+                }
+            }
 
             await smtp.SendMailAsync(message);
         }
@@ -446,6 +498,180 @@ public class EmailService
         catch (Exception ex)
         {
             Console.WriteLine($"Failed to send password reset email to {recipient}: {ex.Message}");
+            throw;
+        }
+    }
+
+    public async Task SendBorrowReminderEmailAsync(string recipient, string productName, DateTime dueDate)
+    {
+        try
+        {
+            using var smtp = new SmtpClient(_settings.Host, _settings.Port)
+            {
+                EnableSsl = _settings.UseSsl,
+                Credentials = new NetworkCredential(_settings.Username, _settings.Password)
+            };
+
+            var daysUntilDue = (dueDate - DateTime.UtcNow).Days;
+            var urgencyLevel = daysUntilDue <= 1 ? "URGENT" : daysUntilDue <= 3 ? "IMPORTANT" : "REMINDER";
+
+            string subject = $"⏰ {urgencyLevel}: Return Reminder - {productName}";
+            string body = $@"
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset=""utf-8"">
+    <style>
+        body {{ font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; line-height: 1.6; color: #333; margin: 0; padding: 0; background-color: #f4f4f4; }}
+        .container {{ max-width: 600px; margin: 20px auto; background-color: white; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }}
+        .header {{ background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); color: white; padding: 30px 20px; text-align: center; }}
+        .header h2 {{ margin: 0; font-size: 24px; }}
+        .content {{ padding: 30px; }}
+        .info-box {{ background-color: #fff3cd; border-left: 4px solid #ffc107; padding: 15px; margin: 20px 0; border-radius: 4px; }}
+        .info-box.urgent {{ background-color: #f8d7da; border-left-color: #dc3545; }}
+        .info-box strong {{ color: #856404; }}
+        .info-box.urgent strong {{ color: #721c24; }}
+        .footer {{ background-color: #f8f9fa; padding: 20px; text-align: center; color: #666; font-size: 12px; border-top: 1px solid #dee2e6; }}
+    </style>
+</head>
+<body>
+    <div class=""container"">
+        <div class=""header"">
+            <h2>⏰ Return Reminder</h2>
+            <p>Your borrowed item is due soon</p>
+        </div>
+        <div class=""content"">
+            <p>Dear User,</p>
+            <p>This is a friendly reminder that you have a borrowed item that is due for return.</p>
+            
+            <div class=""info-box {(daysUntilDue <= 1 ? "urgent" : "")}"">
+                <p style=""margin: 0 0 10px 0;""><strong>Borrowed Item:</strong></p>
+                <p style=""margin: 5px 0; font-size: 18px;"">📦 <strong>{productName}</strong></p>
+                <p style=""margin: 5px 0;""><strong>Due Date:</strong> {dueDate:yyyy-MM-dd HH:mm}</p>
+                <p style=""margin: 5px 0;""><strong>Days Remaining:</strong> {daysUntilDue} day(s)</p>
+            </div>
+            
+            <p><strong>Please remember to:</strong></p>
+            <ul style=""margin: 15px 0; padding-left: 25px;"">
+                <li>Return the item in good condition</li>
+                <li>Return it on or before the due date</li>
+                <li>Contact the administrator if you need to extend the borrowing period</li>
+            </ul>
+            
+            {(daysUntilDue <= 1 ? "<p style=\"color: #dc3545; font-weight: bold;\">⚠️ URGENT: This item is due today or has passed the due date. Please return it immediately.</p>" : "")}
+            
+            <p>If you have any questions, please contact the system administrator.</p>
+            
+            <p style=""margin-top: 30px;"">
+                Best regards,<br>
+                <strong>ICT Inventory System Team</strong>
+            </p>
+        </div>
+        <div class=""footer"">
+            <p><strong>ICT Inventory Management System</strong></p>
+            <p>This is an automated message. Please do not reply to this email.</p>
+        </div>
+    </div>
+</body>
+</html>";
+
+            using var message = new MailMessage
+            {
+                From = new MailAddress(_settings.Sender, _settings.SenderName),
+                Subject = subject,
+                Body = body,
+                IsBodyHtml = true
+            };
+            message.To.Add(recipient);
+
+            await smtp.SendMailAsync(message);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Failed to send borrow reminder email to {recipient}: {ex.Message}");
+            throw;
+        }
+    }
+
+    public async Task SendReturnConfirmationEmailAsync(string recipient, string productName)
+    {
+        try
+        {
+            using var smtp = new SmtpClient(_settings.Host, _settings.Port)
+            {
+                EnableSsl = _settings.UseSsl,
+                Credentials = new NetworkCredential(_settings.Username, _settings.Password)
+            };
+
+            string subject = "✅ Item Return Confirmed - ICT Inventory System";
+            string body = $@"
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset=""utf-8"">
+    <style>
+        body {{ font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; line-height: 1.6; color: #333; margin: 0; padding: 0; background-color: #f4f4f4; }}
+        .container {{ max-width: 600px; margin: 20px auto; background-color: white; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }}
+        .header {{ background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: white; padding: 30px 20px; text-align: center; }}
+        .header h2 {{ margin: 0; font-size: 24px; }}
+        .content {{ padding: 30px; }}
+        .info-box {{ background-color: #d1fae5; border-left: 4px solid #10b981; padding: 15px; margin: 20px 0; border-radius: 4px; }}
+        .info-box strong {{ color: #059669; }}
+        .footer {{ background-color: #f8f9fa; padding: 20px; text-align: center; color: #666; font-size: 12px; border-top: 1px solid #dee2e6; }}
+    </style>
+</head>
+<body>
+    <div class=""container"">
+        <div class=""header"">
+            <h2>✅ Return Confirmed</h2>
+            <p>Your item return has been processed</p>
+        </div>
+        <div class=""content"">
+            <p>Dear User,</p>
+            <p>We are pleased to confirm that your item return has been successfully processed by the administrator.</p>
+            
+            <div class=""info-box"">
+                <p style=""margin: 0 0 10px 0;""><strong>Returned Item:</strong></p>
+                <p style=""margin: 5px 0; font-size: 18px;"">📦 <strong>{productName}</strong></p>
+                <p style=""margin: 5px 0;""><strong>Return Date:</strong> {DateTime.Now:yyyy-MM-dd HH:mm}</p>
+            </div>
+            
+            <p><strong>Thank you for:</strong></p>
+            <ul style=""margin: 15px 0; padding-left: 25px;"">
+                <li>Returning the item in good condition</li>
+                <li>Following the borrowing guidelines</li>
+                <li>Using the ICT Inventory System</li>
+            </ul>
+            
+            <p>You can now borrow other items if needed. If you have any questions, please contact the system administrator.</p>
+            
+            <p style=""margin-top: 30px;"">
+                Best regards,<br>
+                <strong>ICT Inventory System Team</strong>
+            </p>
+        </div>
+        <div class=""footer"">
+            <p><strong>ICT Inventory Management System</strong></p>
+            <p>This is an automated message. Please do not reply to this email.</p>
+        </div>
+    </div>
+</body>
+</html>";
+
+            using var message = new MailMessage
+            {
+                From = new MailAddress(_settings.Sender, _settings.SenderName),
+                Subject = subject,
+                Body = body,
+                IsBodyHtml = true
+            };
+            message.To.Add(recipient);
+
+            await smtp.SendMailAsync(message);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Failed to send return confirmation email to {recipient}: {ex.Message}");
             throw;
         }
     }

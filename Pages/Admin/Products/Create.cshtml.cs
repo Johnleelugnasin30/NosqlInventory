@@ -19,22 +19,30 @@ public class CreateModel : PageModel
     [BindProperty]
     public Product Product { get; set; } = new();
 
-    public void OnGet()
+    public IReadOnlyList<string> Categories { get; set; } = Array.Empty<string>();
+
+    public async Task OnGetAsync()
     {
-        // Set default QR data
-        if (string.IsNullOrEmpty(Product.QrData))
-        {
-            Product.QrData = "/User/ProductDetail/{id}";
-        }
-        // Set default status
-        if (string.IsNullOrEmpty(Product.Status))
-        {
-            Product.Status = "available";
-        }
+        // Status will be automatically set based on quantity in CreateAsync
+        Categories = await _productService.GetAllCategoriesAsync();
     }
 
     public async Task<IActionResult> OnPostAsync()
     {
+        // Basic validation
+        if (string.IsNullOrWhiteSpace(Product.Name))
+        {
+            ModelState.AddModelError("Product.Name", "Product name is required.");
+        }
+        if (string.IsNullOrWhiteSpace(Product.Category))
+        {
+            ModelState.AddModelError("Product.Category", "Category is required.");
+        }
+        if (Product.Quantity < 0)
+        {
+            ModelState.AddModelError("Product.Quantity", "Quantity cannot be negative.");
+        }
+
         if (!ModelState.IsValid)
         {
             return Page();
@@ -44,15 +52,7 @@ public class CreateModel : PageModel
         {
             string userEmail = User.Identity?.Name ?? "admin@example.com";
             
-            // Generate product ID first
-            Product.Id = Guid.NewGuid().ToString();
-            
-            // Replace {id} placeholder in QR data with actual product ID
-            if (!string.IsNullOrEmpty(Product.QrData))
-            {
-                Product.QrData = Product.QrData.Replace("{id}", Product.Id);
-            }
-            
+            // Product ID will be generated in CreateAsync
             await _productService.CreateAsync(Product, userEmail);
             TempData["Message"] = "Product created successfully!";
             return RedirectToPage("/Admin/Products");

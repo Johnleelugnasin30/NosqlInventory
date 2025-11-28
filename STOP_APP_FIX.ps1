@@ -28,3 +28,8 @@ if (Test-Path $dllPath) {
 Write-Host "`nReady to build! Run: dotnet build" -ForegroundColor Cyan
 
 
+
+
+
+
+

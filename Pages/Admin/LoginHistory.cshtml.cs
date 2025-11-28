@@ -7,7 +7,7 @@ using NoSQlICTinventory.Services;
 
 namespace NoSQlICTinventory.Pages.Admin;
 
-[Authorize(Policy = "AdminOnly")]
+[Authorize(Policy = "AdminOrEditor")]
 public class LoginHistoryModel : PageModel
 {
     private readonly LoginHistoryService _loginHistoryService;
@@ -28,8 +28,6 @@ public class LoginHistoryModel : PageModel
     [BindProperty(SupportsGet = true)]
     public string? FilterEmail { get; set; }
 
-    public int TotalLogins { get; set; }
-    public int AdminLogins { get; set; }
     public int UserLogins { get; set; }
     public int TodayLogins { get; set; }
 
@@ -38,8 +36,15 @@ public class LoginHistoryModel : PageModel
         var allHistory = await _loginHistoryService.GetAllAsync(1000);
         Users = await _userService.GetAllAsync();
 
-        // Apply filters
-        var filtered = allHistory.AsEnumerable();
+        // Filter to show only user logins (exclude admin and editor)
+        var userUserIds = Users
+            .Where(u => u.Role?.Equals("user", StringComparison.OrdinalIgnoreCase) == true)
+            .Select(u => u.Id)
+            .ToHashSet();
+        
+        var filtered = allHistory
+            .Where(h => userUserIds.Contains(h.UserId))
+            .AsEnumerable();
         
         if (!string.IsNullOrEmpty(FilterEmail))
         {
@@ -48,26 +53,22 @@ public class LoginHistoryModel : PageModel
 
         if (!string.IsNullOrEmpty(FilterRole))
         {
-            var userIds = Users
-                .Where(u => u.Role?.Equals(FilterRole, StringComparison.OrdinalIgnoreCase) == true)
-                .Select(u => u.Id)
-                .ToHashSet();
-            
-            filtered = filtered.Where(h => userIds.Contains(h.UserId));
+            // Only allow filtering by "user" role
+            if (FilterRole.Equals("user", StringComparison.OrdinalIgnoreCase))
+            {
+                var userIds = Users
+                    .Where(u => u.Role?.Equals("user", StringComparison.OrdinalIgnoreCase) == true)
+                    .Select(u => u.Id)
+                    .ToHashSet();
+                
+                filtered = filtered.Where(h => userIds.Contains(h.UserId));
+            }
         }
 
         LoginHistory = filtered.OrderByDescending(h => h.Timestamp.ToDateTime()).ToList();
 
-        // Calculate statistics
-        TotalLogins = allHistory.Count;
-        TodayLogins = allHistory.Count(h => h.Timestamp.ToDateTime().Date == DateTime.Today);
-        
-        var adminUserIds = Users
-            .Where(u => u.Role?.Equals("admin", StringComparison.OrdinalIgnoreCase) == true)
-            .Select(u => u.Id)
-            .ToHashSet();
-        
-        AdminLogins = allHistory.Count(h => adminUserIds.Contains(h.UserId));
-        UserLogins = TotalLogins - AdminLogins;
+        // Calculate statistics - only for users
+        UserLogins = LoginHistory.Count;
+        TodayLogins = LoginHistory.Count(h => h.Timestamp.ToDateTime().Date == DateTime.Today);
     }
 }

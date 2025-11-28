@@ -10,6 +10,8 @@ public class AdminInitializationService
     private readonly bool _useInMemory;
     private const string AdminEmail = "admin";
     private const string AdminPassword = "admin123";
+    private const string UserAdminEmail = "useradmin";
+    private const string UserAdminPassword = "admin123";
 
     public AdminInitializationService(UserService userService, FirestoreDb? db = null, ServiceModeOptions? options = null)
     {
@@ -22,42 +24,64 @@ public class AdminInitializationService
     {
         try
         {
-            // Check if admin account already exists
-            var existingAdmin = await _userService.GetByEmailAsync(AdminEmail);
+            // Initialize admin account
+            await InitializeUserAsync(AdminEmail, AdminPassword, "admin");
             
-            if (existingAdmin != null)
+            // Initialize useradmin account
+            await InitializeUserAsync(UserAdminEmail, UserAdminPassword, "useradmin");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[Admin Init] Error initializing accounts: {ex.Message}");
+        }
+    }
+
+    private async Task InitializeUserAsync(string email, string password, string role)
+    {
+        try
+        {
+            // Check if account already exists
+            var existingUser = await _userService.GetByEmailAsync(email);
+            
+            if (existingUser != null)
             {
-                // Admin exists, ensure it has correct role and status
-                if (!string.Equals(existingAdmin.Role, "admin", StringComparison.OrdinalIgnoreCase) ||
-                    !string.Equals(existingAdmin.Status, "approved", StringComparison.OrdinalIgnoreCase))
+                // User exists, ensure it has correct role and status
+                if (!string.Equals(existingUser.Role, role, StringComparison.OrdinalIgnoreCase) ||
+                    !string.Equals(existingUser.Status, "approved", StringComparison.OrdinalIgnoreCase))
                 {
-                    await _userService.UpdateRoleAndStatusAsync(existingAdmin.Id, "admin", "approved");
-                    Console.WriteLine("[Admin Init] Updated existing admin account role and status.");
+                    await _userService.UpdateRoleAndStatusAsync(existingUser.Id, role, "approved");
+                    Console.WriteLine($"[Admin Init] Updated existing {role} account role and status.");
                 }
                 else
                 {
-                    Console.WriteLine("[Admin Init] Admin account already exists and is properly configured.");
+                    Console.WriteLine($"[Admin Init] {role} account already exists and is properly configured.");
                 }
                 return;
             }
 
-            // Create new admin account
-            string passwordHash = BCrypt.Net.BCrypt.HashPassword(AdminPassword);
-            string userId = await _userService.CreateAsync(AdminEmail, passwordHash);
+            // Create new account
+            string passwordHash = BCrypt.Net.BCrypt.HashPassword(password);
+            string userId = await _userService.CreateAsync(email, passwordHash);
             
-            // Set admin role and approved status
-            await _userService.UpdateRoleAndStatusAsync(userId, "admin", "approved");
+            // Set role and approved status
+            await _userService.UpdateRoleAndStatusAsync(userId, role, "approved");
             
-            Console.WriteLine($"[Admin Init] Admin account created successfully!");
-            Console.WriteLine($"[Admin Init] Email: {AdminEmail}");
-            Console.WriteLine($"[Admin Init] Password: {AdminPassword}");
-            Console.WriteLine($"[Admin Init] Admin Key: admin123 (from appsettings.json)");
+            Console.WriteLine($"[Admin Init] {role} account created successfully!");
+            Console.WriteLine($"[Admin Init] Email: {email}");
+            Console.WriteLine($"[Admin Init] Password: {password}");
+            if (role == "admin" || role == "useradmin")
+            {
+                Console.WriteLine($"[Admin Init] Admin Key: admin123 (from appsettings.json)");
+            }
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"[Admin Init] Error initializing admin account: {ex.Message}");
+            Console.WriteLine($"[Admin Init] Error initializing {role} account: {ex.Message}");
         }
     }
 }
+
+
+
 
 

@@ -6,22 +6,19 @@ using NoSQlICTinventory.Services;
 
 namespace NoSQlICTinventory.Pages.User;
 
-[Authorize(Policy = "ApprovedUser")]
+[Authorize(Policy = "ApprovedUserOrAdminOrEditor")]
 public class SettingsModel : PageModel
 {
     private readonly UserService _userService;
     private readonly ProductService _productService;
     private readonly BorrowingService _borrowingService;
     private readonly LoginHistoryService _loginHistoryService;
-    private readonly AdminMessageService _adminMessageService;
-
-    public SettingsModel(UserService userService, ProductService productService, BorrowingService borrowingService, LoginHistoryService loginHistoryService, AdminMessageService adminMessageService)
+    public SettingsModel(UserService userService, ProductService productService, BorrowingService borrowingService, LoginHistoryService loginHistoryService)
     {
         _userService = userService;
         _productService = productService;
         _borrowingService = borrowingService;
         _loginHistoryService = loginHistoryService;
-        _adminMessageService = adminMessageService;
     }
 
     public AppUser? CurrentUser { get; set; }
@@ -85,93 +82,7 @@ public class SettingsModel : PageModel
 
     // Removed UpdateProfile handler - nickname is now set during registration only
 
-    public async Task<IActionResult> OnPostChangePasswordAsync(string currentPassword, string newPassword, string confirmPassword)
-    {
-        if (string.IsNullOrWhiteSpace(currentPassword) || string.IsNullOrWhiteSpace(newPassword))
-        {
-            ErrorMessage = "All password fields are required.";
-            return RedirectToPage();
-        }
+    // Removed ChangePassword handler - password changes are now handled via ForgotPassword/ResetPassword flow
 
-        if (newPassword != confirmPassword)
-        {
-            ErrorMessage = "New password and confirmation do not match.";
-            return RedirectToPage();
-        }
-
-        if (newPassword.Length < 6)
-        {
-            ErrorMessage = "Password must be at least 6 characters long.";
-            return RedirectToPage();
-        }
-
-        var userEmail = User.Identity?.Name ?? "";
-        if (string.IsNullOrEmpty(userEmail))
-        {
-            ErrorMessage = "User not found.";
-            return RedirectToPage();
-        }
-
-        var user = await _userService.GetByEmailAsync(userEmail);
-        if (user == null)
-        {
-            ErrorMessage = "User not found.";
-            return RedirectToPage();
-        }
-
-        // Verify current password
-        if (!BCrypt.Net.BCrypt.Verify(currentPassword, user.PasswordHash))
-        {
-            ErrorMessage = "Current password is incorrect.";
-            return RedirectToPage();
-        }
-
-        try
-        {
-            // Update password
-            string newPasswordHash = BCrypt.Net.BCrypt.HashPassword(newPassword);
-            await _userService.UpdatePasswordAsync(user.Id, newPasswordHash);
-            Message = "Password changed successfully.";
-        }
-        catch (Exception ex)
-        {
-            ErrorMessage = $"Error changing password: {ex.Message}";
-        }
-
-        return RedirectToPage();
-    }
-
-    public async Task<IActionResult> OnPostSendMessageToAdminAsync(string subject, string message)
-    {
-        var userEmail = User.Identity?.Name ?? "";
-        if (string.IsNullOrEmpty(userEmail))
-        {
-            ErrorMessage = "User session expired. Please log in again.";
-            return RedirectToPage("/Account/Login");
-        }
-
-        var user = await _userService.GetByEmailAsync(userEmail);
-        if (user == null)
-        {
-            ErrorMessage = "User account not found.";
-            return RedirectToPage();
-        }
-
-        try
-        {
-            // Get user's display name (nickname or email)
-            string userName = !string.IsNullOrEmpty(user.Nickname) ? user.Nickname : user.Email;
-            
-            // Create admin message
-            await _adminMessageService.CreateAsync(user.Id, user.Email, userName, subject, message);
-            Message = $"Your message '{subject}' has been sent to the administrator. They will contact you soon.";
-        }
-        catch (Exception ex)
-        {
-            ErrorMessage = $"Error sending message: {ex.Message}";
-        }
-
-        return RedirectToPage();
-    }
 }
 

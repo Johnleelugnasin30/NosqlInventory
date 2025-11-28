@@ -29,10 +29,31 @@ public class ProductService
     {
         if (_useInMemory)
         {
-            return await Task.FromResult(InMemoryProducts.Values.ToList());
+            return await Task.FromResult(InMemoryProducts.Values
+                .Where(p => !p.IsDeleted && !p.Name.StartsWith("[Category Placeholder:", StringComparison.OrdinalIgnoreCase))
+                .ToList());
         }
 
-        QuerySnapshot snapshot = await _db!.Collection(CollectionName).GetSnapshotAsync();
+        // Get all products and filter in memory to handle products without IsDeleted field
+        QuerySnapshot snapshot = await _db!.Collection(CollectionName)
+            .GetSnapshotAsync();
+        
+        return snapshot.Documents
+            .Select(d => d.ConvertTo<Product>())
+            .Where(p => !p.IsDeleted && !p.Name.StartsWith("[Category Placeholder:", StringComparison.OrdinalIgnoreCase)) // Filter out deleted products and placeholder products
+            .ToList();
+    }
+
+    public async Task<IReadOnlyList<Product>> GetDeletedAsync()
+    {
+        if (_useInMemory)
+        {
+            return await Task.FromResult(InMemoryProducts.Values.Where(p => p.IsDeleted).ToList());
+        }
+
+        QuerySnapshot snapshot = await _db!.Collection(CollectionName)
+            .WhereEqualTo("IsDeleted", true)
+            .GetSnapshotAsync();
         return snapshot.Documents.Select(d => d.ConvertTo<Product>()).ToList();
     }
 
@@ -45,7 +66,9 @@ public class ProductService
         }
 
         DocumentSnapshot snap = await _db!.Collection(CollectionName).Document(id).GetSnapshotAsync();
-        return snap.Exists ? snap.ConvertTo<Product>() : null;
+        var foundProduct = snap.Exists ? snap.ConvertTo<Product>() : null;
+        // Return product even if deleted (for recycle bin access)
+        return foundProduct;
     }
 
     public async Task<string> CreateAsync(Product product, string updatedBy)
@@ -60,21 +83,40 @@ public class ProductService
             product.ImageUrl = CategoryImageService.GetImageUrl(product.Category);
         }
 
-        // Generate QR code if service is available
-        if (_qrCodeService != null)
+        // Set status automatically based on quantity
+        if (string.IsNullOrWhiteSpace(product.Status))
         {
-            // Use provided QR data or default to product detail URL
-            string qrData = string.IsNullOrWhiteSpace(product.QrData) 
-                ? $"/User/ProductDetail/{product.Id}" 
-                : product.QrData;
-            
-            product.QrUrl = _qrCodeService.GenerateQrCode(
-                product.Id, 
-                qrData, 
-                product.ImageUrl, 
-                product.Name, 
-                product.Description
-            );
+            if (product.Quantity > 0)
+            {
+                product.Status = "available";
+            }
+            else
+            {
+                product.Status = "borrowed";
+            }
+        }
+
+        // Generate QR code for the product
+        if (_qrCodeService != null && string.IsNullOrWhiteSpace(product.QrUrl))
+        {
+            try
+            {
+                // Use QR detail page that shows full product information
+                string qrData = $"/QR/ProductDetail/{product.Id}";
+                product.QrData = qrData; // Store QR data for reference
+                product.QrUrl = _qrCodeService.GenerateQrCode(
+                    product.Id,
+                    qrData,
+                    product.ImageUrl,
+                    product.Name,
+                    product.Description
+                );
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error generating QR code for product: {ex.Message}");
+                // Continue without QR code - it's not critical
+            }
         }
 
         if (_useInMemory)
@@ -93,27 +135,40 @@ public class ProductService
         product.LastUpdatedAt = Timestamp.GetCurrentTimestamp();
         product.LastUpdatedBy = updatedBy;
 
-        // Set category-based image URL if ImageUrl is empty
-        if (string.IsNullOrWhiteSpace(product.ImageUrl))
+        // Get the original product to check if category changed
+        var originalProduct = await GetAsync(product.Id);
+        
+        // Update category-based image URL if category changed or ImageUrl is empty
+        bool categoryChanged = originalProduct != null && !originalProduct.Category.Equals(product.Category, StringComparison.OrdinalIgnoreCase);
+        
+        if (categoryChanged || string.IsNullOrWhiteSpace(product.ImageUrl))
         {
             product.ImageUrl = CategoryImageService.GetImageUrl(product.Category);
         }
 
-        // Regenerate QR code with updated data/image
+        // Regenerate QR code with updated product information (always regenerate to ensure it's up to date)
         if (_qrCodeService != null)
         {
-            // Use provided QR data or default to product detail URL
-            string qrData = string.IsNullOrWhiteSpace(product.QrData) 
-                ? $"/User/ProductDetail/{product.Id}" 
-                : product.QrData;
-            
-            product.QrUrl = _qrCodeService.GenerateQrCode(
-                product.Id, 
-                qrData, 
-                product.ImageUrl, 
-                product.Name, 
-                product.Description
-            );
+            try
+            {
+                // Update QR data to point to QR detail page
+                string qrData = $"/QR/ProductDetail/{product.Id}";
+                product.QrData = qrData;
+                
+                // Regenerate QR code with updated information including new category image if changed
+                product.QrUrl = _qrCodeService.GenerateQrCode(
+                    product.Id,
+                    qrData,
+                    product.ImageUrl, // Use updated image URL (may be new category image)
+                    product.Name,
+                    product.Description
+                );
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error regenerating QR code for product: {ex.Message}");
+                // Continue without QR code update - it's not critical
+            }
         }
 
         if (_useInMemory)
@@ -123,12 +178,80 @@ public class ProductService
             return;
         }
 
-        await _db!.Collection(CollectionName).Document(product.Id).SetAsync(product);
+        // Use UpdateAsync instead of SetAsync to avoid overwriting fields that might not be in the model
+        var updates = new Dictionary<string, object>
+        {
+            { "Name", product.Name },
+            { "Description", product.Description },
+            { "Category", product.Category },
+            { "Quantity", product.Quantity },
+            { "Status", product.Status },
+            { "ImageUrl", product.ImageUrl },
+            { "LastUpdatedAt", product.LastUpdatedAt },
+            { "LastUpdatedBy", product.LastUpdatedBy },
+            { "QrData", product.QrData ?? "" },
+            { "QrUrl", product.QrUrl ?? "" }
+        };
+
+        await _db!.Collection(CollectionName).Document(product.Id).UpdateAsync(updates);
     }
 
-    public async Task DeleteAsync(string id)
+    public async Task DeleteAsync(string id, string deletedBy)
     {
-        // Get product first to delete QR code
+        // Soft delete - move to recycle bin
+        var product = await GetAsync(id);
+        if (product == null) return;
+
+        product.IsDeleted = true;
+        product.DeletedAt = Timestamp.GetCurrentTimestamp();
+        product.DeletedBy = deletedBy;
+
+        if (_useInMemory)
+        {
+            InMemoryProducts[product.Id] = product;
+            await Task.CompletedTask;
+            return;
+        }
+
+        await _db!.Collection(CollectionName).Document(id).UpdateAsync(new Dictionary<string, object>
+        {
+            { "IsDeleted", true },
+            { "DeletedAt", Timestamp.GetCurrentTimestamp() },
+            { "DeletedBy", deletedBy }
+        });
+    }
+
+    public async Task RestoreAsync(string id, string restoredBy)
+    {
+        var product = await GetAsync(id);
+        if (product == null) return;
+
+        product.IsDeleted = false;
+        product.DeletedAt = null;
+        product.DeletedBy = null;
+        product.LastUpdatedBy = restoredBy;
+        product.LastUpdatedAt = Timestamp.GetCurrentTimestamp();
+
+        if (_useInMemory)
+        {
+            InMemoryProducts[product.Id] = product;
+            await Task.CompletedTask;
+            return;
+        }
+
+        await _db!.Collection(CollectionName).Document(id).UpdateAsync(new Dictionary<string, object>
+        {
+            { "IsDeleted", false },
+            { "DeletedAt", null },
+            { "DeletedBy", null },
+            { "LastUpdatedBy", restoredBy },
+            { "LastUpdatedAt", Timestamp.GetCurrentTimestamp() }
+        });
+    }
+
+    public async Task PermanentDeleteAsync(string id)
+    {
+        // Permanent delete - remove from database
         Product? product = await GetAsync(id);
         
         if (_useInMemory)
@@ -255,6 +378,122 @@ public class ProductService
         }
 
         _seeded = true;
+    }
+
+    public async Task<IReadOnlyList<string>> GetAllCategoriesAsync()
+    {
+        // Get all products including placeholders for category listing
+        IReadOnlyList<Product> allProducts;
+        
+        if (_useInMemory)
+        {
+            allProducts = await Task.FromResult(InMemoryProducts.Values
+                .Where(p => !p.IsDeleted)
+                .ToList());
+        }
+        else
+        {
+            QuerySnapshot snapshot = await _db!.Collection(CollectionName)
+                .GetSnapshotAsync();
+            
+            allProducts = snapshot.Documents
+                .Select(d => d.ConvertTo<Product>())
+                .Where(p => !p.IsDeleted)
+                .ToList();
+        }
+        
+        return allProducts
+            .Select(p => p.Category)
+            .Where(c => !string.IsNullOrWhiteSpace(c))
+            .Distinct()
+            .OrderBy(c => c)
+            .ToList();
+    }
+
+    public async Task UpdateCategoryAsync(string oldCategory, string newCategory, string updatedBy)
+    {
+        if (string.IsNullOrWhiteSpace(oldCategory) || string.IsNullOrWhiteSpace(newCategory))
+            return;
+
+        if (oldCategory.Equals(newCategory, StringComparison.OrdinalIgnoreCase))
+            return;
+
+        var products = await GetAllAsync();
+        var productsToUpdate = products.Where(p => p.Category.Equals(oldCategory, StringComparison.OrdinalIgnoreCase)).ToList();
+
+        foreach (var product in productsToUpdate)
+        {
+            product.Category = newCategory;
+            product.LastUpdatedBy = updatedBy;
+            product.LastUpdatedAt = Timestamp.GetCurrentTimestamp();
+            
+            // Update image URL if it was using default category image
+            if (string.IsNullOrWhiteSpace(product.ImageUrl) || 
+                product.ImageUrl == CategoryImageService.GetImageUrl(oldCategory))
+            {
+                product.ImageUrl = CategoryImageService.GetImageUrl(newCategory);
+            }
+
+            if (_useInMemory)
+            {
+                InMemoryProducts[product.Id] = product;
+            }
+            else
+            {
+                await _db!.Collection(CollectionName).Document(product.Id).UpdateAsync(new Dictionary<string, object>
+                {
+                    { "Category", newCategory },
+                    { "LastUpdatedBy", updatedBy },
+                    { "LastUpdatedAt", Timestamp.GetCurrentTimestamp() },
+                    { "ImageUrl", product.ImageUrl }
+                });
+            }
+        }
+    }
+
+    public async Task DeleteCategoryAsync(string category, string deletedBy)
+    {
+        if (string.IsNullOrWhiteSpace(category))
+            return;
+
+        var products = await GetAllAsync();
+        var productsInCategory = products.Where(p => p.Category.Equals(category, StringComparison.OrdinalIgnoreCase)).ToList();
+
+        // Move all products in this category to "Other" category
+        foreach (var product in productsInCategory)
+        {
+            product.Category = "Other";
+            product.LastUpdatedBy = deletedBy;
+            product.LastUpdatedAt = Timestamp.GetCurrentTimestamp();
+            
+            // Update image URL to "Other" category image
+            if (string.IsNullOrWhiteSpace(product.ImageUrl) || 
+                product.ImageUrl == CategoryImageService.GetImageUrl(category))
+            {
+                product.ImageUrl = CategoryImageService.GetImageUrl("Other");
+            }
+
+            if (_useInMemory)
+            {
+                InMemoryProducts[product.Id] = product;
+            }
+            else
+            {
+                await _db!.Collection(CollectionName).Document(product.Id).UpdateAsync(new Dictionary<string, object>
+                {
+                    { "Category", "Other" },
+                    { "LastUpdatedBy", deletedBy },
+                    { "LastUpdatedAt", Timestamp.GetCurrentTimestamp() },
+                    { "ImageUrl", product.ImageUrl }
+                });
+            }
+        }
+    }
+
+    public async Task<IReadOnlyList<Product>> GetByCategoryAsync(string category)
+    {
+        var products = await GetAllAsync();
+        return products.Where(p => p.Category.Equals(category, StringComparison.OrdinalIgnoreCase)).ToList();
     }
 }
 
